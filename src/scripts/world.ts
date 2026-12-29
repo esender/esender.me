@@ -6,7 +6,9 @@ import { Conditions } from "@scene/conditions";
 import type { ObjectId } from "@scene/places";
 import type { Scene } from "@scene/scene";
 import { PLACES, type PlaceId } from "@scene/types";
+import { NAV_BOTTOM } from "@scripts/bubble";
 import { setUpControls } from "@scripts/controls";
+import { setUpSpots } from "@scripts/spots";
 import { onWalkGesture } from "@scripts/walk";
 
 const NARROW = 700;
@@ -19,17 +21,19 @@ const all = (selector: string) => [
   ...document.querySelectorAll<HTMLElement>(selector),
 ];
 const inWorld = () => document.body.dataset.view === "world";
-const sections = () => all("#card [data-section]");
+const sections = () => all("main [data-section]");
 const currentSection = () => sections().find((s) => !s.hidden);
 const placeOf = (element: HTMLElement) => element.dataset.place as PlaceId;
 
 const controls = setUpControls(conditions, () => drawStills());
+const spots = setUpSpots();
 
 /** Shows one part of the card and walks to its place. */
 function openSection(name: string, jump = false) {
   const section = sections().find((s) => s.dataset.section === name);
   if (!section) return;
   closePreview();
+  spots.close();
   for (const s of sections()) s.hidden = s !== section;
   for (const link of all("[data-section-link]")) {
     if (link.dataset.sectionLink === name) {
@@ -97,21 +101,39 @@ function markLabels(id: string | null) {
   }
 }
 
+/** The part of the screen that the text covers: the card or the lines in the sky. */
+function textBox() {
+  if (currentSection()?.id !== "hello") {
+    return document.querySelector("#card")?.getBoundingClientRect();
+  }
+  // Only the lines themselves; the heading box is wider than its text.
+  const lines = document.createRange();
+  const rects = all("#hello > :is(h1, .intro)").flatMap((element) => {
+    lines.selectNodeContents(element);
+    return [...lines.getClientRects()];
+  });
+  return {
+    right: Math.max(...rects.map((r) => r.right)),
+    bottom: Math.max(...rects.map((r) => r.bottom)),
+  };
+}
+
 /** Puts the labels of the current place above their objects. */
 function placeLabels() {
-  const card = document.querySelector("#card")?.getBoundingClientRect();
+  spots.place(scene && settledAt === "city" ? scene : null);
+  const text = textBox();
   for (const label of all(".label")) {
     label.hidden = !scene || placeOf(label) !== settledAt;
-    if (label.hidden || !scene || !card) continue;
+    if (label.hidden || !scene || !text) continue;
     const point = scene.labelPosition(label.dataset.object as ObjectId);
     const { offsetWidth: width, offsetHeight: height } = label;
     let left = point.x - width / 2;
     let top = point.y - height;
-    // Never under the card or the nav, never outside the screen.
-    if (innerWidth < NARROW) top = Math.max(top, card.bottom + 8);
-    else if (top < card.bottom) left = Math.max(left, card.right + 8);
+    // Never under the text or the nav, never outside the screen.
+    if (innerWidth < NARROW) top = Math.max(top, text.bottom + 8);
+    else if (top < text.bottom) left = Math.max(left, text.right + 8);
     left = Math.max(6, Math.min(innerWidth - width - 6, left));
-    top = Math.max(76, top);
+    top = Math.max(NAV_BOTTOM, top);
     label.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
   }
 }
@@ -128,6 +150,7 @@ function drawStills() {
 /** Brings the scene in line with the page that is open now. */
 function syncPage(jump: boolean) {
   settledAt = null;
+  spots.refresh();
   if (inWorld()) {
     openSection(location.hash.slice(1) || "home", jump);
     // An unknown address, such as an old anchor, still shows the start.
@@ -142,7 +165,10 @@ function syncPage(jump: boolean) {
 async function start() {
   const stage = document.querySelector<HTMLElement>("#stage");
   const canvas = stage?.querySelector("canvas");
-  if (!stage || !canvas || typeof OffscreenCanvas === "undefined") return;
+  if (!stage || !canvas || typeof OffscreenCanvas === "undefined") {
+    spots.showPlain();
+    return;
+  }
   const { Scene } = await import("@scene/scene");
   scene = new Scene(canvas, conditions, {
     onSettled: (place) => {
@@ -154,7 +180,11 @@ async function start() {
       stage.dataset.ready = "";
       drawStills();
     },
-    onError: controls.hide,
+    onError: () => {
+      controls.hide();
+      // A season that is already on the screen goes on without the others.
+      if (stage.dataset.ready === undefined) spots.showPlain();
+    },
   });
   controls.show();
   syncPage(true);
@@ -171,6 +201,12 @@ document.addEventListener(
 
     const link = target.closest<HTMLElement>("[data-section-link]");
     const label = target.closest<HTMLElement>(".label[data-opens]");
+    const spot = target.closest<HTMLElement>("button[data-spot]");
+    if (spot) {
+      spots.toggle(spot);
+      return;
+    }
+    if (!target.closest(".bubble")) spots.close();
     if (link?.dataset.sectionLink) {
       event.preventDefault();
       goTo(link.dataset.sectionLink);
@@ -195,4 +231,5 @@ start().catch((error) => {
   // The site works without the scene, so report the problem and go on.
   console.error("The world could not start", error);
   controls.hide();
+  spots.showPlain();
 });

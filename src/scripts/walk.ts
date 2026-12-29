@@ -39,8 +39,12 @@ export function onWalkGesture(step: (direction: 1 | -1) => void) {
 
   let swipeFrom: number | null = null;
   addEventListener("pointerdown", (event) => {
-    const onStage = (event.target as Element).closest("#stage");
-    swipeFrom = event.isPrimary && onStage ? event.clientX : null;
+    const target = event.target as Element;
+    // A mouse selects the text and clicks the things that cover the stage.
+    const overStage =
+      event.pointerType === "mouse" ? "#stage" : "#stage, #hello";
+    swipeFrom =
+      event.isPrimary && target.closest(overStage) ? event.clientX : null;
   });
   addEventListener("pointercancel", () => {
     swipeFrom = null;

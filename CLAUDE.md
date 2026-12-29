@@ -62,7 +62,7 @@ import { setUpControls } from "@scripts/controls";
 
 ### Page Structure
 
-- **`src/pages/index.astro`**: Homepage, the world. Each `data-section` in the card belongs to a place in the scene; `/#blog` opens one directly
+- **`src/pages/index.astro`**: Homepage, the world. The text of Home stands in the sky and in things to click (`Spot.astro`); the other sections use the card. Each `data-section` belongs to a place in the scene; `/#blog` opens one directly
 - **`src/pages/about.astro`**: About page with work experience timeline
 - **`src/pages/posts/[...page].astro`**: Blog listing with pagination (10 posts per page)
 - **`src/pages/posts/[...slug].astro`**: Individual blog post pages
@@ -82,12 +82,12 @@ import { setUpControls } from "@scripts/controls";
 
 - `bake.ts` paints the layers of a season in `bake.worker.ts`; `light.ts` colours them for the hour; `render.ts` draws one frame; `scene.ts` runs the loop and the walk
 - `clock.ts` and `sun.ts` are pure and tested. Their tests run in plain Node, so they must not import through path aliases at run time
-- `sprites/` holds the drawings, `places.ts` the two objects of each place
-- `src/scripts/world.ts` connects the page to the scene. `#stage` and `#controls` persist between pages (`ClientRouter`), everything else is looked up again
+- `sprites/` holds the drawings, `places.ts` the two objects of each place, `spots.ts` the things on Home that can be clicked
+- `src/scripts/world.ts` connects the page to the scene. `#stage` and `#controls` persist between pages (`ClientRouter`), everything else is looked up again. `src/scripts/spots.ts` opens the bubbles on Home
 - Every page passes `place` to `Layout`, which decides where the hiker stands
 - Everything must also work without the scene: no JavaScript, no `OffscreenCanvas`, reduced motion
 - The colours in `WARM` (`palettes.ts`) are reserved for windows and lamps
-- The reference is `docs/superpowers/specs/2026-12-29-living-light-design.md`; its prototype must not be imported
+- The reference is `docs/superpowers/specs/2026-12-29-living-light-design.md` (Home: `2026-12-29-home-in-scene-design.md`); its prototype must not be imported
 
 ### Component Organization
 
@@ -95,7 +95,7 @@ import { setUpControls } from "@scripts/controls";
 - **Components** (`src/components/`): Reusable UI components
   - `posts/`: Blog-related components
   - `about/`: About page components
-  - `world/`: Canvas, season and time menus, card entries and labels
+  - `world/`: Canvas, season and time menus, card entries, labels and spots
 - **Utilities** (`src/utils/`): Shared helpers
   - `date.ts`: Date formatting (`formatDateFull`, `formatDateShort`), sorting (`sortByDateDesc`), and constants (`CONTACT_EMAIL`)
 

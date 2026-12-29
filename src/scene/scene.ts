@@ -3,6 +3,7 @@ import { type LitLayers, lightAt, lightLayers } from "@scene/light";
 import { clamp, lerp, penOn } from "@scene/pixels";
 import { labelPoint, type ObjectId } from "@scene/places";
 import { drawFrame, skyHeight } from "@scene/render";
+import { SPOTS, type SpotId } from "@scene/spots";
 import { drawStill } from "@scene/still";
 import { BASE, GAP } from "@scene/terrain";
 import { type Layers, PLACES, type PlaceId, type Season } from "@scene/types";
@@ -50,6 +51,8 @@ export class Scene {
   #fold = 0;
   #folding: { from: number; height: number; elapsed: number } | null = null;
   #strip = false;
+  /** The spot that the visitor points at. */
+  hotSpot: SpotId | null = null;
   #target = 0;
   #position = 0;
   #speed = WALK_SPEED;
@@ -151,6 +154,18 @@ export class Scene {
     return {
       x: (x - this.#cameraX) * this.#scale,
       y: (y + this.#ground - BASE) * this.#scale,
+    };
+  }
+
+  /** The box of a spot, in CSS pixels from the corner of the canvas. */
+  spotBox(id: SpotId) {
+    const { x, y, w, h } = SPOTS[id];
+    const scale = this.#scale;
+    return {
+      x: (x - this.#cameraX) * scale,
+      y: (y + this.#ground - BASE) * scale,
+      width: w * scale,
+      height: h * scale,
     };
   }
 
@@ -258,7 +273,9 @@ export class Scene {
 
     // With reduced motion nothing moves, so most frames would be the same.
     const calm = this.#calm.matches;
-    const calmKey = [litKey, this.#cameraX, fold].join();
+    // Only in front of the visitor: not in the strip and not on the way.
+    const spots = fold === 0 && this.#position === 0 && this.#target === 0;
+    const calmKey = [litKey, this.#cameraX, fold, spots, this.hotSpot].join();
     if (!calm || calmKey !== this.#calmKey) {
       this.#calmKey = calmKey;
       drawFrame({
@@ -279,6 +296,8 @@ export class Scene {
         ground: this.#ground,
         hikerX,
         walking,
+        spots,
+        hotSpot: this.hotSpot,
       });
     }
 

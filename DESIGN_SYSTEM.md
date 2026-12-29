@@ -2,7 +2,8 @@
 
 The site is a small pixel world with the time of day and season of Berlin.
 Reading happens on calm, ordinary pages below a strip of that world. The full
-reasoning is in `docs/superpowers/specs/2026-12-29-living-light-design.md`.
+reasoning is in `docs/superpowers/specs/2026-12-29-living-light-design.md`, and for
+Home in `2026-12-29-home-in-scene-design.md` next to it.
 
 ## Principles
 
@@ -37,6 +38,7 @@ Atkinson Hyperlegible Next, 400, 600 and 700.
 
 | Element | Size | Line height |
 | --- | --- | --- |
+| Heading in the sky | 34–84px | 1.05 |
 | Page `h1` | 34–52px | 1.08 |
 | Card title | 32px, phones 26px | 1.1 |
 | `h2` | 28px | 1.2 |
@@ -54,13 +56,15 @@ Labels are written in normal case, without extra letter spacing.
 - Between the world and a page the stage folds and opens in 0.7s; the hiker stays in
   sight. With reduced motion it jumps.
 - Sections are `section` (4.5rem) apart.
+- Home has no card: its text stands in the sky, white with a hard `on-ink` edge, and in
+  the bubbles of the things in the city.
 - Rows in a list are divided by a thin line in `ink` at 25%.
 
 ## Components
 
 | Class | Use |
 | --- | --- |
-| `.panel` | Anything that floats: nav, card, menus, labels |
+| `.panel` | Anything that floats: nav, card, menus, labels, bubbles |
 | `.button` | The main action of a view |
 | `.lead` | Opening paragraph |
 | `.facts` | Dates and other secondary text |
@@ -74,4 +78,7 @@ Focus is a 3px blue outline. Controls are at least 44×44px on phones.
 - Colors come from short ramps with 4×4 dithering. Light halos are the only smooth
   gradients.
 - The colors in `WARM` switch on at dusk. Keep them for windows and lamps.
+- One window behind the hiker is lit at every hour.
+- Things that can be clicked have an outline in `on` that breathes, and a "!" or a label.
+  Never mark them only under the mouse.
 - With reduced motion the scene stands still, and the hiker does not walk.

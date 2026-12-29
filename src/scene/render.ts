@@ -10,6 +10,7 @@ import {
   type Pen,
 } from "@scene/pixels";
 import { OBJECTS, objectX } from "@scene/places";
+import { SPOTS, type SpotId, spotOutline } from "@scene/spots";
 import { nightProgress, SUN } from "@scene/sun";
 import {
   BASE,
@@ -51,6 +52,10 @@ export interface Frame {
   hikerX: number;
   /** -1 walks left, 1 walks right, 0 stands. */
   walking: -1 | 0 | 1;
+  /** The things to click are marked. */
+  spots: boolean;
+  /** The one under the mouse, focused or open. */
+  hotSpot: SpotId | null;
 }
 
 /** Height of the sky image above a ground at this screen y. */
@@ -71,8 +76,10 @@ export function drawFrame(frame: Frame) {
   if (rain) drawPuddles(frame);
   drawLake(frame);
   drawSmoke(frame);
+  drawOffice(frame);
   drawHiker(frame);
   if (light.lamps > 0) drawGlow(frame);
+  if (frame.spots) drawSpots(frame);
   const warmNight = season === "summer" || season === "spring";
   if (light.night > 0.5 && warmNight && !rain) drawFireflies(frame);
   if (rain) drawRain(frame);
@@ -302,6 +309,45 @@ function drawSmoke({ pen, w, time, lit, cameraX, ground }: Frame) {
       Math.max(1, size - 2)
     );
   }
+}
+
+/** One window behind the hiker is lit at every hour: somebody is at work. */
+function drawOffice({ ctx, pen, cameraX, ground }: Frame) {
+  const x = SPOTS.window.x - cameraX;
+  const y = SPOTS.window.y + ground - BASE;
+  pen("#ffcf70", x + 1, y + 1, 11, 17);
+  pen("#ffe9a8", x + 1, y + 1, 11, 5);
+  pen("#fff4e0", x + 6, y + 1, 1, 17);
+  pen("#fff4e0", x + 1, y + 6, 11);
+  ctx.globalCompositeOperation = "lighter";
+  ctx.globalAlpha = 0.5;
+  ctx.drawImage(halo(26, "#ffb858"), x + 6 - 26, y + 9 - 26);
+  ctx.globalCompositeOperation = "source-over";
+  ctx.globalAlpha = 1;
+}
+
+/** Outlines that breathe slowly show what can be clicked. */
+function drawSpots(frame: Frame) {
+  const { ctx, time, season, light, cameraX, ground, hotSpot } = frame;
+  const top = ground - BASE;
+  (Object.keys(SPOTS) as SpotId[]).forEach((id, i) => {
+    const outline = spotOutline(id, season === "winter");
+    const hot = id === hotSpot;
+    ctx.globalAlpha = hot ? 1 : 0.7 + 0.3 * Math.sin(time / 420 - i * 0.9);
+    const left = outline.x - cameraX;
+    ctx.drawImage(outline.image, left, outline.y + top);
+    if (hot || light.sun > 0.1) {
+      // Thicker by day, when the world is bright, and as an answer to the mouse.
+      for (const [dx, dy] of [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+      ]) {
+        ctx.drawImage(outline.image, left + dx, outline.y + top + dy);
+      }
+    }
+  });
+  ctx.globalAlpha = 1;
 }
 
 let hikerSprite: OffscreenCanvas | undefined;

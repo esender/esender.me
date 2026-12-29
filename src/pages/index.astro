@@ -1,8 +1,8 @@
 ---
 import { getCollection } from "astro:content";
-import ContactCTA from "@components/ContactCTA.astro";
 import CardEntries from "@components/world/CardEntries.astro";
 import Label from "@components/world/Label.astro";
+import Spot from "@components/world/Spot.astro";
 import Layout from "@layouts/Layout.astro";
 import type { ObjectId } from "@scene/places";
 import {
@@ -29,24 +29,28 @@ const works = [
 ---
 
 <Layout title="Marat Abdulin" view="world" place="city">
-  <main id="card" class="panel" aria-live="polite">
-    <section data-section="home" data-place="city">
+  <main>
+    <section id="hello" data-section="home" data-place="city" aria-live="polite">
       <h1>Building interfaces that disappear into the experience</h1>
-      <p class="facts">Software Engineer — Berlin</p>
-      <p>
+      <p class="intro">Marat Abdulin, Software Engineer — Berlin</p>
+
+      <Spot spot="window" name="Taktile">
         I'm Marat Abdulin, a software engineer at
-        <a href="https://taktile.com/">Taktile</a>. I believe the best interfaces are
-        the ones you don't notice — they just work, getting out of your way so you can
-        focus on what matters. Off the clock, I'm capturing life through a lens, chasing
-        trails, or exploring the latest AI tools.
-      </p>
-      <div class="border-t border-ink/25 pt-3">
-        <ContactCTA>
-          <h2 class="text-[21px]">Let's build something together</h2>
-        </ContactCTA>
-      </div>
+        <a href="https://taktile.com/">Taktile</a>.
+      </Spot>
+      <Spot spot="hiker" name="Off the clock">
+        Off the clock, I'm capturing life through a lens, chasing trails, or exploring
+        the latest AI tools.
+      </Spot>
+      <Spot spot="kiosk" name="The best interfaces">
+        I believe the best interfaces are the ones you don't notice — they just work,
+        getting out of your way so you can focus on what matters.
+      </Spot>
+      <!-- The label above the tower is the link for keyboards and screen readers. -->
+      <a href="/about/" class="tower" data-spot="tvTower" tabindex="-1" aria-hidden="true" hidden></a>
     </section>
 
+    <div id="card" class="panel" aria-live="polite">
     {
       import.meta.env.DEV && (
         <section data-section="projects" data-place="workshop" hidden>
@@ -95,6 +99,7 @@ const works = [
         </section>
       ))
     }
+    </div>
   </main>
 
   <Label place="city" object="tvTower" href="/about/">About</Label>
@@ -110,11 +115,16 @@ const works = [
     <style is:inline>
       /* Without the walk between places, the card shows all of them. */
       body[data-view="world"] { overflow: auto; }
-      #card { position: relative; max-height: none; margin: 88px 8px 20px; top: 0; left: 0; }
+      #hello, #hello .bubble { position: static; }
+      #hello { padding: 88px 20px 0; }
+      #hello .bubble { margin-top: 12px; }
+      #hello .bubble::after { display: none; }
+      #card { position: relative; max-height: none; margin: 20px 8px; top: 0; left: 0; }
+      #card:not(:has(section)) { display: none; }
       #card [data-section][hidden] { margin-top: 28px; }
       /* Tailwind hides [hidden] with !important in "base"; an earlier layer wins. */
       @layer theme {
-        #card [data-section][hidden] { display: block !important; }
+        #card [data-section][hidden], #hello .bubble[hidden] { display: block !important; }
       }
     </style>
   </noscript>
@@ -124,6 +134,74 @@ const works = [
   body[data-view="world"] {
     height: 100svh;
     overflow: hidden;
+  }
+
+  /* The text stands in the sky. The hard edge keeps it readable at any hour. */
+  #hello {
+    position: fixed;
+    z-index: 6;
+    top: 104px;
+    left: 40px;
+    max-width: min(12.5em, 100vw - 80px);
+    color: #fff;
+    font-size: clamp(34px, min(4.6vw, 8svh), 84px);
+    /* As on the stage below: a swipe walks. */
+    touch-action: pinch-zoom;
+    view-transition-name: hello;
+  }
+
+  #hello > :is(h1, .intro) {
+    --edge: 0.05em;
+    text-shadow:
+      var(--edge) 0 var(--color-on-ink),
+      calc(-1 * var(--edge)) 0 var(--color-on-ink),
+      0 var(--edge) var(--color-on-ink),
+      0 calc(-1 * var(--edge)) var(--color-on-ink),
+      var(--edge) var(--edge) var(--color-on-ink),
+      calc(-1 * var(--edge)) var(--edge) var(--color-on-ink),
+      var(--edge) calc(-1 * var(--edge)) var(--color-on-ink),
+      calc(-1 * var(--edge)) calc(-1 * var(--edge)) var(--color-on-ink),
+      0 0.11em var(--color-on-ink);
+  }
+
+  #hello h1 {
+    font-size: 1em;
+    line-height: 1.05;
+  }
+
+  #hello .intro {
+    --edge: 0.09em;
+    margin-top: 0.6em;
+    font-size: clamp(18px, 0.38em, 28px);
+    font-weight: 600;
+  }
+
+  .tower {
+    position: fixed;
+    z-index: 1;
+  }
+
+  @media (width < 700px) {
+    #hello {
+      top: 78px;
+      left: 16px;
+      max-width: calc(100vw - 32px);
+    }
+  }
+
+  /* The scene could not start: all sentences are shown, so let them scroll. */
+  body[data-plain][data-view="world"] {
+    overflow: auto;
+  }
+
+  [data-plain] #hello {
+    position: relative;
+    touch-action: auto;
+  }
+
+  /* On Home the text is in the scene. */
+  #card:not(:has(> section:not([hidden]))) {
+    display: none;
   }
 
   #card {

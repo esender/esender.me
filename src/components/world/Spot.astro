@@ -1,0 +1,110 @@
+---
+import type { SpotId } from "@scene/spots";
+
+interface Props {
+  spot: SpotId;
+  /** The name of the button for screen readers. */
+  name: string;
+}
+
+const { spot, name } = Astro.props;
+const bubble = `bubble-${spot}`;
+---
+
+<!-- A thing in the scene that talks. `spots.ts` puts the button over it. -->
+<button
+  type="button"
+  class="spot"
+  data-spot={spot}
+  aria-label={name}
+  aria-expanded="false"
+  aria-controls={bubble}
+  hidden
+></button>
+<p id={bubble} class="bubble panel" hidden><slot /></p>
+
+<style>
+  .spot {
+    position: fixed;
+    z-index: 1;
+  }
+
+  .spot::before {
+    position: absolute;
+    top: -38px;
+    left: var(--mark);
+    width: 28px;
+    height: 28px;
+    margin-left: -14px;
+    border: 2px solid var(--color-on-ink);
+    background: var(--color-on);
+    color: var(--color-on-ink);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 24px;
+    text-align: center;
+    content: "!";
+    animation: hop 1.8s steps(2, jump-none) infinite alternate;
+  }
+
+  /* The mark can be clicked too. */
+  .spot::after {
+    position: absolute;
+    inset: -46px -8px -4px;
+    content: "";
+  }
+
+  .spot:hover::before {
+    background: #fff;
+  }
+
+  .spot[aria-expanded="true"]::before {
+    display: none;
+  }
+
+  @keyframes hop {
+    to {
+      translate: 0 -4px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .spot::before {
+      animation: none;
+    }
+  }
+
+  .bubble {
+    position: fixed;
+    z-index: 3;
+    width: 330px;
+    max-width: calc(100vw - 16px);
+    padding: 14px 18px;
+    font-size: 18px;
+    line-height: 1.5;
+  }
+
+  .bubble::after {
+    position: absolute;
+    top: 100%;
+    left: var(--tail);
+    width: 14px;
+    height: 14px;
+    margin: -6px 0 0 -7px;
+    border: solid var(--color-ink);
+    border-width: 0 2px 2px 0;
+    background: var(--color-paper);
+    rotate: 45deg;
+    content: "";
+  }
+
+  /* The scene could not start. */
+  :global([data-plain]) .bubble {
+    position: static;
+    margin-top: 12px;
+  }
+
+  :global([data-plain]) .bubble::after {
+    display: none;
+  }
+</style>
