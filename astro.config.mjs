@@ -11,5 +11,16 @@ export default defineConfig({
   integrations: [icon()],
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      // Vite targets "esnext" by default and skips vendor prefixes; Safari < 18
+      // still needs -webkit-backdrop-filter.
+      cssTarget: [
+        "chrome111",
+        "edge111",
+        "firefox114",
+        "safari16.4",
+        "ios16.4",
+      ],
+    },
   },
 });

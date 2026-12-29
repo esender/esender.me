@@ -161,8 +161,9 @@
     var(--color-surface-bright) 80%,
     transparent
   );
+  /* No manual -webkit- copy: the minifier would keep only that one.
+     The prefix comes from cssTarget in astro.config.mjs. */
   backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .ghost-border {
