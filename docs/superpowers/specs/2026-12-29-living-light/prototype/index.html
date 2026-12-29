@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Marat Abdulin</title>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="world.css"><link rel="stylesheet" href="site.css"><style>
+#time{position:fixed;z-index:25;top:16px;right:82px}
+#time>button{height:52px;padding:0 14px;font:700 19px var(--font);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--paper);border:var(--bd);cursor:pointer}
+#time>button:hover{background:var(--hov)}
+#time>div{position:absolute;right:0;top:58px;width:270px;padding:16px;background:var(--paper);border:var(--bd)}
+#time label{display:block;font-weight:600;font-size:17px}#time input{width:100%;margin:10px 0 14px;accent-color:var(--ink)}
+#time div button{display:block;width:100%;text-align:left;font:600 17px var(--font);color:var(--ink);background:none;border:0;padding:9px;cursor:pointer}
+#time div button:hover{background:var(--hov)}#time div button[aria-pressed=true]{background:var(--on)}
+body:not([data-view=world]) #time{position:absolute}
+@media(max-width:700px){#time{top:auto;right:auto;bottom:62px;left:50%;transform:translateX(-50%)}#time>div{top:auto;bottom:58px;right:50%;transform:translateX(50%)}body:not([data-view=world]) #time{display:none}}
+</style></head><body data-view="world">
+<script src="art.js"></script><script src="site.js"></script><script src="scene-art.js"></script><script src="light.js"></script><script src="scene-input.js"></script></body></html>
