@@ -1,13 +1,8 @@
 ---
 import { getCollection } from "astro:content";
 import Company from "@components/about/Company.astro";
-import CTAButton from "@components/CTAButton.astro";
-import MicroLabel from "@components/MicroLabel.astro";
-import PageHero from "@components/PageHero.astro";
-import SectionHeading from "@components/SectionHeading.astro";
-import Content from "@layouts/Content.astro";
+import ContactCTA from "@components/ContactCTA.astro";
 import Layout from "@layouts/Layout.astro";
-import { CONTACT_EMAIL } from "@utils/config";
 
 const experience = await getCollection("work-experience");
 const companies = experience
@@ -15,68 +10,45 @@ const companies = experience
   .sort((a, b) => b.order - a.order);
 ---
 
-<Layout title="About Marat Abdulin">
-  <Content>
-    <!-- Hero -->
-    {/* mb-48 = 12rem — intentional section gap, not a spacing-section token (5.5rem/7rem) */}
-    <PageHero label="Curriculum Vitae" class="mb-48">
-      <h1 class="font-extrabold text-4xl sm:text-5xl lg:text-6xl tracking-tighter leading-[0.95]">
-        Software Engineer
-      </h1>
-      <div class="mt-12 max-w-2xl">
-        <p class="text-lg lg:text-xl text-on-surface-variant leading-relaxed">
-          I am a seasoned software engineer based in Berlin, Germany. I have a
-          strong interest in tasks related to performance enhancement and interface
-          refinement. This comes from my belief that exceptional interfaces are
-          created through careful attention to detail.
-        </p>
-        <p class="text-lg lg:text-xl text-on-surface-variant leading-relaxed mt-4">
-          When I'm not engaged in engineering tasks, I prioritize maintaining a
-          healthy lifestyle. This includes running and other outdoor workouts.
-          During my leisure time, I enjoy going on hiking and trekking expeditions.
-        </p>
-      </div>
-      <span class="label-sm text-tertiary mt-8 block">Based in Berlin</span>
-    </PageHero>
+<Layout title="About Marat Abdulin" place="city">
+  <a href="/" class="text-[17px]">Back to the world</a>
+  <h1 class="mt-3.5 mb-3">Software Engineer</h1>
+  <p class="facts">Curriculum Vitae</p>
+  <div class="mt-5 max-w-[680px] space-y-[18px] text-[18.5px] leading-[1.65] min-[700px]:text-[20px]">
+    <p>
+      I am a seasoned software engineer based in Berlin, Germany. I have a
+      strong interest in tasks related to performance enhancement and interface
+      refinement. This comes from my belief that exceptional interfaces are
+      created through careful attention to detail.
+    </p>
+    <p>
+      When I'm not engaged in engineering tasks, I prioritize maintaining a
+      healthy lifestyle. This includes running and other outdoor workouts.
+      During my leisure time, I enjoy going on hiking and trekking expeditions.
+    </p>
+  </div>
+  <p class="facts mt-4">Based in Berlin</p>
 
-    <!-- Experience -->
-    {/* mb-48 = 12rem — intentional section gap, not a spacing-section token (5.5rem/7rem) */}
-    <section class="mb-48">
-      <SectionHeading class="mb-20">Professional Experience</SectionHeading>
-      <div class="space-y-24">
-        {companies.map((company, index) => <Company {...company} isFirst={index === 0} />)}
-      </div>
-    </section>
+  <section class="mt-section">
+    <h2 class="mb-5">Professional Experience</h2>
+    {companies.map((company) => <Company {...company} />)}
+  </section>
 
-    <!-- Education -->
-    {/* mb-48 = 12rem — intentional section gap, not a spacing-section token (5.5rem/7rem) */}
-    <section class="mb-48">
-      <SectionHeading class="mb-20">Education</SectionHeading>
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        <div class="md:col-span-9">
-          <h3 class="font-bold text-2xl mb-1">Bachelor of Engineering and Technology</h3>
-          <p class="text-on-surface-variant text-lg">
-            Kazan National Research Technical University named after A.N.Tupolev
-          </p>
-          <p class="text-on-surface-variant/60 text-base">
-            Institute of Radio-Engineering and Telecommunications
-          </p>
-        </div>
-        <div class="md:col-span-3 md:text-right">
-          <span class="label-sm text-tertiary">2007 — 2011</span>
-        </div>
+  <section class="mt-section">
+    <h2 class="mb-5">Education</h2>
+    <div class="grid gap-x-5 border-t border-ink/25 py-5 min-[700px]:grid-cols-[180px_1fr]">
+      <p class="facts">2007 — 2011</p>
+      <div>
+        <h3>Bachelor of Engineering and Technology</h3>
+        <p>Kazan National Research Technical University named after A.N.Tupolev</p>
+        <p class="facts">Institute of Radio-Engineering and Telecommunications</p>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- CTA -->
-    <section class="text-center">
-      <MicroLabel class="justify-center">Get in Touch</MicroLabel>
-      <SectionHeading class="lg:text-5xl mb-6 max-w-2xl mx-auto">
-        Have a project in <span class="text-primary">mind</span>?
-      </SectionHeading>
-      <CTAButton href={`mailto:${CONTACT_EMAIL}`}>
-        Say Hello
-      </CTAButton>
-    </section>
-  </Content>
+  <section class="mt-section border-t-2 border-ink pt-6">
+    <ContactCTA>
+      <h2>Have a project in mind?</h2>
+    </ContactCTA>
+  </section>
 </Layout>

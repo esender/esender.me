@@ -1,0 +1,51 @@
+---
+import type { ObjectId } from "@scene/places";
+import type { PlaceId } from "@scene/types";
+
+interface Props {
+  place: PlaceId;
+  object: ObjectId;
+  href: string;
+  /** The preview in the card that a click opens instead of the page. */
+  opens?: string;
+}
+
+const { place, object, href, opens } = Astro.props;
+---
+
+<!-- The scene moves the label above its object once the hiker is there. -->
+<a class="label panel" href={href} data-place={place} data-object={object} data-opens={opens} hidden>
+  <slot />
+</a>
+
+<style>
+  .label {
+    position: fixed;
+    z-index: 5;
+    top: 0;
+    left: 0;
+    padding: 6px 9px;
+    color: var(--color-ink);
+    font-size: 16px;
+    line-height: 1.15;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .label[hidden] {
+    display: none;
+  }
+
+  .label:hover,
+  .label.is-open {
+    background: var(--color-on);
+    color: var(--color-on-ink);
+  }
+
+  /* Easier to hit than the small label looks. */
+  .label::after {
+    position: absolute;
+    inset: -8px;
+    content: "";
+  }
+</style>

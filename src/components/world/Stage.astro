@@ -1,0 +1,54 @@
+---
+/** The canvas. It is kept between pages, so the world never starts again. */
+---
+
+<div
+  id="stage"
+  aria-hidden="true"
+  transition:name="stage"
+  transition:persist="stage"
+>
+  <canvas></canvas>
+</div>
+
+<style is:global>
+  #stage {
+    position: fixed;
+    inset: 0;
+    height: 100svh;
+    overflow: hidden;
+    background: var(--color-sky);
+    /* Swipes walk through the world; two fingers still zoom. */
+    touch-action: pinch-zoom;
+  }
+
+  #stage canvas {
+    display: block;
+    image-rendering: pixelated;
+    opacity: 0;
+    transition: opacity 0.6s;
+  }
+
+  #stage[data-ready] canvas {
+    opacity: 1;
+  }
+
+  body[data-view="page"] #stage {
+    position: absolute;
+    bottom: auto;
+    height: 270px;
+    touch-action: auto;
+  }
+
+  @media (width < 700px) {
+    body[data-view="page"] #stage {
+      height: 210px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #stage canvas {
+      transition: none;
+    }
+  }
+</style>

@@ -1,0 +1,240 @@
+import type { Conditions } from "@scene/conditions";
+import { type LitLayers, lightAt, lightLayers } from "@scene/light";
+import { penOn } from "@scene/pixels";
+import { labelPoint, type ObjectId } from "@scene/places";
+import { drawFrame } from "@scene/render";
+import { drawStill } from "@scene/still";
+import { BASE, GAP } from "@scene/terrain";
+import { type Layers, PLACES, type PlaceId, type Season } from "@scene/types";
+
+/** Below this width the world is drawn for a phone. */
+const NARROW = 700;
+/** Walking speed in places per second. */
+const WALK_SPEED = 0.66;
+/** The longest walk, in seconds: long ways are walked faster. */
+const LONGEST_WALK = 3.5;
+/** Seasons kept in memory; each one takes about 70 MB. */
+const SEASONS_KEPT = 2;
+
+interface Callbacks {
+  /** The hiker arrived at a place, left it, or the screen was resized. */
+  onSettled: (place: PlaceId | null) => void;
+  /** Called once per drawn frame. */
+  onTick: () => void;
+  onReady: () => void;
+  onError: () => void;
+}
+
+/** Keeps the canvas alive: baking, walking and the frame loop. */
+export class Scene {
+  #canvas: HTMLCanvasElement;
+  #ctx: CanvasRenderingContext2D;
+  #conditions: Conditions;
+  #callbacks: Callbacks;
+  #calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+  #worker: Worker;
+  #baked = new Map<Season, Layers>();
+  #requested = new Set<Season>();
+  /** The season on screen, until the next one has been baked. */
+  #shownSeason: Season | null = null;
+
+  #lit: LitLayers | null = null;
+  #litKey = "";
+  #calmKey = "";
+  #settledKey = "";
+
+  #strip = false;
+  #target = 0;
+  #position = 0;
+  #speed = WALK_SPEED;
+  #scale = 2;
+  #cameraX = 0;
+  #ground = 0;
+  #lastFrame = 0;
+  #visible = true;
+  #frameRequest = 0;
+
+  constructor(
+    canvas: HTMLCanvasElement,
+    conditions: Conditions,
+    callbacks: Callbacks
+  ) {
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("2D canvas is not available");
+    this.#canvas = canvas;
+    this.#ctx = ctx;
+    this.#conditions = conditions;
+    this.#callbacks = callbacks;
+
+    this.#worker = new Worker(new URL("./bake.worker.ts", import.meta.url), {
+      type: "module",
+    });
+    this.#worker.addEventListener("message", ({ data }) => {
+      this.#store(data.season, data.layers);
+    });
+    this.#worker.addEventListener("error", () => callbacks.onError());
+
+    new IntersectionObserver(([entry]) => {
+      this.#visible = entry.isIntersecting;
+      if (this.#visible) this.#requestFrame();
+    }).observe(canvas);
+    // Start baking now; the first frame may come much later.
+    this.#currentLayers();
+    this.#requestFrame();
+  }
+
+  /** Moves the hiker to a place; `jump` skips the walk. */
+  show(place: PlaceId, strip: boolean, jump = false) {
+    this.#strip = strip;
+    this.#target = PLACES.indexOf(place);
+    const distance = Math.abs(this.#target - this.#position);
+    this.#speed = Math.max(WALK_SPEED, distance / LONGEST_WALK);
+    if (jump || this.#calm.matches) this.#position = this.#target;
+  }
+
+  /** Where a label belongs, in CSS pixels from the corner of the canvas. */
+  labelPosition(id: ObjectId) {
+    const { x, y } = labelPoint(id);
+    return {
+      x: (x - this.#cameraX) * this.#scale,
+      y: (y + this.#ground - BASE) * this.#scale,
+    };
+  }
+
+  /** Draws a still of the current season; `false` while it is being baked. */
+  drawStill(canvas: HTMLCanvasElement, place: PlaceId, offset: number) {
+    const season = this.#conditions.season;
+    const layers = this.#baked.get(season);
+    if (layers) drawStill(canvas, layers, season, place, offset);
+    return layers !== undefined;
+  }
+
+  #store(season: Season, layers: Layers) {
+    this.#requested.delete(season);
+    this.#baked.set(season, layers);
+    for (const [old, unused] of this.#baked) {
+      if (this.#baked.size <= SEASONS_KEPT) break;
+      const needed = [season, this.#conditions.season, this.#shownSeason];
+      if (needed.includes(old)) continue;
+      for (const bitmap of Object.values(unused).flat()) bitmap.close();
+      this.#baked.delete(old);
+    }
+    if (season === this.#conditions.season) this.#callbacks.onReady();
+  }
+
+  /** The layers to draw now. Asks the worker for a season that is missing. */
+  #currentLayers(): Layers | undefined {
+    const wanted = this.#conditions.season;
+    if (this.#baked.has(wanted)) {
+      this.#shownSeason = wanted;
+    } else if (!this.#requested.has(wanted)) {
+      this.#requested.add(wanted);
+      this.#worker.postMessage(wanted);
+    }
+    return this.#shownSeason ? this.#baked.get(this.#shownSeason) : undefined;
+  }
+
+  #requestFrame() {
+    cancelAnimationFrame(this.#frameRequest);
+    this.#frameRequest = requestAnimationFrame((time) => this.#tick(time));
+  }
+
+  #tick(time: number) {
+    // The observer starts the loop again when the canvas scrolls into view.
+    if (!this.#visible) return;
+    this.#requestFrame();
+    const seconds = Math.min(0.08, (time - this.#lastFrame) / 1000);
+    this.#lastFrame = time;
+    this.#conditions.advance(seconds);
+    this.#callbacks.onTick();
+    const layers = this.#currentLayers();
+    if (layers && this.#shownSeason) {
+      this.#draw(layers, this.#shownSeason, time, seconds);
+    }
+  }
+
+  #walk(seconds: number): -1 | 0 | 1 {
+    const distance = this.#target - this.#position;
+    if (Math.abs(distance) <= 0.004) {
+      this.#position = this.#target;
+      return 0;
+    }
+    const step = Math.min(this.#speed, Math.abs(distance) * 3.6) * seconds;
+    this.#position += Math.sign(distance) * step;
+    return distance < 0 ? -1 : 1;
+  }
+
+  /** Fits the small canvas to the stage. Returns its size in art pixels. */
+  #resize(narrow: boolean): [number, number] {
+    const stage = this.#canvas.parentElement ?? this.#canvas;
+    this.#scale = narrow ? 2 : Math.max(2, Math.round(innerHeight / 430));
+    const w = Math.max(1, Math.ceil(stage.clientWidth / this.#scale));
+    const h = Math.max(1, Math.ceil(stage.clientHeight / this.#scale));
+    if (this.#canvas.width !== w || this.#canvas.height !== h) {
+      this.#canvas.width = w;
+      this.#canvas.height = h;
+      this.#canvas.style.width = `${w * this.#scale}px`;
+      this.#canvas.style.height = `${h * this.#scale}px`;
+      this.#calmKey = "";
+    }
+    return [w, h];
+  }
+
+  #draw(layers: Layers, season: Season, time: number, seconds: number) {
+    const { hour, rain } = this.#conditions;
+    const strip = this.#strip;
+    const narrow = innerWidth < NARROW;
+    const [w, h] = this.#resize(narrow);
+    const walking = this.#walk(seconds);
+
+    const hikerX = this.#position * GAP;
+    const hikerAt = Math.round(w * (narrow || strip ? 0.5 : 0.62));
+    this.#cameraX = Math.round(hikerX - hikerAt);
+    this.#ground = strip ? h - 34 : h - (narrow ? 104 : 72);
+
+    const tenMinutes = Math.round(hour * 6);
+    const litKey = [tenMinutes, season, rain, w, h, this.#ground].join();
+    const light = lightAt(season, hour, rain);
+    if (litKey !== this.#litKey || !this.#lit) {
+      this.#litKey = litKey;
+      const skyHeight = Math.max(60, Math.round(this.#ground * 0.88));
+      this.#lit = lightLayers(layers, season, light, rain, w, skyHeight);
+    }
+
+    // With reduced motion nothing moves, so most frames would be the same.
+    const calm = this.#calm.matches;
+    const calmKey = [litKey, this.#cameraX, strip].join();
+    if (!calm || calmKey !== this.#calmKey) {
+      this.#calmKey = calmKey;
+      drawFrame({
+        ctx: this.#ctx,
+        pen: penOn(this.#ctx),
+        w,
+        h,
+        time: calm ? 0 : time,
+        season,
+        hour,
+        rain,
+        light,
+        layers,
+        lit: this.#lit,
+        strip,
+        narrow,
+        cameraX: this.#cameraX,
+        ground: this.#ground,
+        hikerX,
+        walking,
+      });
+    }
+
+    // Labels may appear just before the last, slow steps are done.
+    const arrived = Math.abs(this.#target - this.#position) < 0.06;
+    const place = arrived ? PLACES[this.#target] : null;
+    const settledKey = [walking ? time : "", place, w, h, strip].join();
+    if (settledKey !== this.#settledKey) {
+      this.#settledKey = settledKey;
+      this.#callbacks.onSettled(place);
+    }
+  }
+}

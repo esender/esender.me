@@ -1,29 +1,49 @@
 ---
 import { getCollection, render } from "astro:content";
-import MicroLabel from "@components/MicroLabel.astro";
-import Content from "@layouts/Content.astro";
 import Layout from "@layouts/Layout.astro";
-import { formatDateShort, isVisiblePost } from "@utils/date";
+import { formatDateShort, isVisiblePost, sortByDateDesc } from "@utils/date";
 
 export async function getStaticPaths() {
-  const blogEntries = await getCollection("posts", isVisiblePost);
-  return blogEntries.map((entry) => ({
+  const posts = await getCollection("posts", isVisiblePost);
+  posts.sort(sortByDateDesc);
+  return posts.map((entry, i) => ({
     params: { slug: entry.id },
-    props: { entry },
+    props: { entry, older: posts[i + 1] },
   }));
 }
 
-const { entry } = Astro.props;
-const { Content: Body } = await render(entry);
+const { entry, older } = Astro.props;
+const { Content: Body, headings } = await render(entry);
+const { title, date, category } = entry.data;
 
-const date = formatDateShort(entry.data.date);
-const category = entry.data.category.toUpperCase();
+const chapters = headings.filter((heading) => heading.depth === 2);
 ---
 
-<Layout title={entry.data.title}>
-  <Content as="article">
-    <MicroLabel>{category}<span class="mx-1.5">&middot;</span>{date}</MicroLabel>
-    <h1 class="mb-10">{entry.data.title}</h1>
-    <Body />
-  </Content>
+<Layout title={title} place="cabin">
+  <a href="/posts/" class="text-[17px]">Blog</a>
+  <h1 class="mt-3.5 mb-3">{title}</h1>
+  <p class="facts mb-7"><span class="capitalize">{category}</span> &middot; {formatDateShort(date)}</p>
+  <div class="grid items-start gap-x-14 min-[1000px]:grid-cols-[minmax(0,680px)_1fr]">
+    {
+      chapters.length > 1 && (
+        <nav aria-labelledby="contents" class="mb-6 text-[17px] min-[1000px]:sticky min-[1000px]:top-6 min-[1000px]:order-last">
+          <strong id="contents">On this page</strong>
+          <ul class="mt-2">
+            {chapters.map(({ slug, text }) => (
+              <li class="py-1">
+                <a href={`#${slug}`}>{text}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )
+    }
+    <div class="max-w-[680px] min-w-0">
+      <article class="prose"><Body /></article>
+      <div class="mt-11 flex flex-wrap justify-between gap-3.5 border-t-2 border-ink pt-4">
+        {older && <span>Next: <a href={`/posts/${older.id}/`}>{older.data.title}</a></span>}
+        <a href="/#blog">Back to the world</a>
+      </div>
+    </div>
+  </div>
 </Layout>

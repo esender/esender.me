@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a personal website built with Astro, featuring blog posts and work experience sections. The site uses TypeScript, Tailwind CSS, and Astro's content collections for managing structured content.
+This is a personal website built with Astro, featuring blog posts and work experience sections. The homepage is a small pixel world ("Living Light") with the time of day and season in Berlin; reading pages show a strip of it. The site uses TypeScript, Tailwind CSS, and Astro's content collections for managing structured content.
 
 ## Commands
 
@@ -24,6 +24,11 @@ npm run lint:fix  # Lint and auto-fix
 npm run format    # Format with Biome
 npm run check     # Lint + format combined (auto-fix)
 npm run typecheck # Type-check .astro and .ts files (astro check)
+```
+
+**Tests** (Node's built-in runner, for the pure functions of the scene):
+```bash
+npm test
 ```
 
 **TypeScript** stays on 6.x until `@astrojs/check` supports 7.
@@ -51,11 +56,13 @@ Import paths use these aliases (configured in `tsconfig.json`):
 import Layout from "@layouts/Layout.astro";
 import PostCard from "@components/posts/PostCard.astro";
 import { sortByDateDesc } from "@utils/date";
+import type { PlaceId } from "@scene/types";
+import { setUpControls } from "@scripts/controls";
 ```
 
 ### Page Structure
 
-- **`src/pages/index.astro`**: Homepage
+- **`src/pages/index.astro`**: Homepage, the world. Each `data-section` in the card belongs to a place in the scene; `/#blog` opens one directly
 - **`src/pages/about.astro`**: About page with work experience timeline
 - **`src/pages/posts/[...page].astro`**: Blog listing with pagination (10 posts per page)
 - **`src/pages/posts/[...slug].astro`**: Individual blog post pages
@@ -64,28 +71,41 @@ import { sortByDateDesc } from "@utils/date";
 
 ### Styling
 
-- **Tailwind CSS** with custom base styles in `src/layouts/base.css`
-- **Fonts**: Manrope Variable (display/headlines) + IBM Plex Mono (labels/metadata)
-- **Design System**: See `DESIGN_SYSTEM.md` for the full design system (colors, typography, elevation, spacing, component rules)
-- Responsive breakpoints: mobile-first with `sm:`, `md:`, `lg:` prefixes
-- Warm neutral palette with sage accent, dark mode via `prefers-color-scheme`
-- Utility classes: `.glass`, `.ghost-border`, `.grain`, `.accent-line`, `.label-md`, `.label-sm`, `.text-display-lg`, `.text-headline-lg`
+- **Tailwind CSS** with tokens and base styles in `src/layouts/base.css`
+- **Font**: Atkinson Hyperlegible Next Variable for all text; never a pixel font
+- **Design System**: See `DESIGN_SYSTEM.md`
+- The breakpoint is 700px (`min-[700px]:`), and 1000px for the contents list of a post
+- Dark mode via `prefers-color-scheme`, independent of the hour in the scene
+- Component classes: `.panel`, `.button`, `.lead`, `.facts`, `.prose`
+
+### Scene (`src/scene/`)
+
+- `bake.ts` paints the layers of a season in `bake.worker.ts`; `light.ts` colours them for the hour; `render.ts` draws one frame; `scene.ts` runs the loop and the walk
+- `clock.ts` and `sun.ts` are pure and tested. Their tests run in plain Node, so they must not import through path aliases at run time
+- `sprites/` holds the drawings, `places.ts` the two objects of each place
+- `src/scripts/world.ts` connects the page to the scene. `#stage` and `#controls` persist between pages (`ClientRouter`), everything else is looked up again
+- Every page passes `place` to `Layout`, which decides where the hiker stands
+- Everything must also work without the scene: no JavaScript, no `OffscreenCanvas`, reduced motion
+- The colours in `WARM` (`palettes.ts`) are reserved for windows and lamps
+- The reference is `docs/superpowers/specs/2026-12-29-living-light-design.md`; its prototype must not be imported
 
 ### Component Organization
 
-- **Layouts** (`src/layouts/`): Page structure components (Layout, Content, Header, Footer, Navigation)
+- **Layouts** (`src/layouts/`): Page structure components (Layout, Footer, Navigation)
 - **Components** (`src/components/`): Reusable UI components
   - `posts/`: Blog-related components
   - `about/`: About page components
+  - `world/`: Canvas, season and time menus, card entries and labels
 - **Utilities** (`src/utils/`): Shared helpers
   - `date.ts`: Date formatting (`formatDateFull`, `formatDateShort`), sorting (`sortByDateDesc`), and constants (`CONTACT_EMAIL`)
 
 ## Code Conventions
 
 - Always use path aliases (`@layouts/`, `@components/`, `@utils/`) instead of relative imports
-- `DESIGN_SYSTEM.md` is the source of truth for colors, typography, spacing, and border rules — no opaque borders, no pure black text
+- `DESIGN_SYSTEM.md` is the source of truth for colors, typography, spacing, and borders
 - Biome auto-reorders imports when running `npm run check` — expect import order changes in diffs
-- Spacing tokens: `--spacing-section: 5.5rem`, `--spacing-section-lg: 7rem` — defined in `src/layouts/base.css` `@theme` block; use `pt-section`, `pb-section`, `py-section`, `pt-section-lg`, etc. as Tailwind utilities (Tailwind v4 auto-generates these from `--spacing-*` theme vars)
+- Spacing token: `--spacing-section: 4.5rem` in the `@theme` block of `src/layouts/base.css`; use it as `mt-section`, `pb-section`, etc.
+- Do not run Biome with `--write` on `src/content`: it reformats the content files
 
 ## Content Schema Reference
 

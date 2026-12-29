@@ -1,242 +1,162 @@
-@import "@fontsource-variable/manrope";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
 @import "tailwindcss";
+@source not "../../docs";
 
-@theme {
+/* "static" keeps every token, also those used only in component styles. */
+@theme static {
   --font-sans:
-    "Manrope Variable", ui-sans-serif, system-ui, sans-serif,
-    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui, sans-serif;
 
-  --color-warm-50: #fffcf7;
-  --color-warm-100: #f6f4ec;
-  --color-warm-200: #eae8de;
-  --color-warm-300: #e4e3d7;
-  --color-warm-400: #babab0;
-  --color-warm-500: #818178;
-  --color-warm-600: #65655c;
-  --color-warm-700: #46453e;
-  --color-warm-800: #383831;
-  --color-warm-900: #1a1a17;
+  --color-ink: #1c2a4a;
+  --color-soft: #52607f;
+  --color-paper: #ffffff;
+  --color-link: #a81e52;
+  --color-on: #ffd75e;
+  --color-on-ink: #1c2a4a;
+  --color-hover: #e6edf8;
+  --color-sky: #5683b8;
 
-  --color-accent: #506354;
-  --color-accent-hover: #445748;
-  --color-accent-light: #c5dac7;
-  --color-accent-muted: #d3e8d5;
+  --spacing-section: 4.5rem;
+}
 
-  --color-surface: #fffcf7;
-  --color-surface-container: #f6f4ec;
-  --color-surface-container-low: #fcf9f3;
-  --color-surface-container-lowest: #ffffff;
-  --color-surface-dim: #e4e3d7;
-  --color-surface-bright: #fffcf7;
-  --color-primary: #506354;
-  --color-primary-container: #d3e8d5;
-  --color-secondary: #6b6357;
-  --color-secondary-container: #ece1d2;
-  --color-tertiary: #66645d;
-  --color-on-surface: #383831;
-  --color-on-surface-variant: #65655c;
-  --color-on-primary: #ffffff;
-  --color-on-background: #383831;
-  --color-outline-variant: #babab0;
-
-  --spacing-section: 5.5rem;
-  --spacing-section-lg: 7rem;
-
-  --shadow-ambient: 0px 12px 32px rgba(56, 56, 49, 0.06);
-
-  --font-mono:
-    "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-ink: #e8edf8;
+    --color-soft: #a9b4d0;
+    --color-paper: #131a30;
+    --color-link: #ff9dbc;
+    --color-hover: #202a48;
+  }
 }
 
 @layer base {
   html {
-    scrollbar-gutter: stable;
     scroll-behavior: smooth;
   }
 
+  body {
+    @apply bg-paper text-ink font-sans;
+    font-size: 18px;
+    line-height: 1.55;
+    overflow-x: hidden;
+  }
+
   a {
-    @apply underline underline-offset-3 decoration-2 decoration-accent-light text-warm-800 font-medium;
-    @apply transition-all duration-200;
-  }
-
-  a:visited {
-    @apply decoration-accent-muted text-warm-600;
-  }
-
-  a:active {
-    @apply decoration-accent-hover text-warm-900;
-  }
-
-  a:not(.no-animation):is(:hover, :focus) {
-    @apply decoration-accent text-accent-hover tracking-[0.01em];
-  }
-
-  .no-underline {
-    text-decoration: none;
-  }
-  .no-underline:visited {
-    text-decoration: none;
+    @apply text-link font-semibold underline underline-offset-3;
   }
 
   h1,
   h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    @apply text-warm-900 font-bold;
-    @apply mb-6;
-    letter-spacing: -0.02em;
+  h3 {
+    font-weight: 700;
+    text-wrap: balance;
   }
 
   h1 {
-    @apply text-4xl font-bold;
-    letter-spacing: -0.03em;
+    font-size: clamp(34px, 5vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
   }
 
   h2 {
-    @apply text-3xl;
+    font-size: 28px;
+    line-height: 1.2;
+    scroll-margin-top: 24px;
   }
 
   h3 {
-    @apply text-2xl;
+    font-size: 21px;
+    line-height: 1.25;
   }
 
-  h4 {
-    @apply text-xl;
+  button {
+    cursor: pointer;
   }
 
-  h5 {
-    @apply text-lg;
-  }
-
-  h6 {
-    @apply text-base;
-  }
-
-  p {
-    @apply mb-4;
-  }
-
-  ul {
-    @apply list-disc;
-    @apply mb-4 ml-4;
+  :focus-visible {
+    outline: 3px solid #1668e3;
+    outline-offset: 2px;
   }
 }
 
-.text-display-lg {
-  font-size: 3.5rem;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  font-weight: 800;
-}
-
-.text-headline-lg {
-  font-size: 2rem;
-  line-height: 1.2;
-  letter-spacing: -0.02em;
-  font-weight: 700;
-}
-
-.label-md {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.label-sm {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.glass {
-  background-color: color-mix(
-    in srgb,
-    var(--color-surface-bright) 80%,
-    transparent
-  );
-  /* No manual -webkit- copy: the minifier would keep only that one.
-     The prefix comes from cssTarget in astro.config.mjs. */
-  backdrop-filter: blur(12px);
-}
-
-.ghost-border {
-  border: 1px solid
-    color-mix(in srgb, var(--color-outline-variant) 15%, transparent);
-}
-
-/* Grain texture overlay */
-.grain::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  background-repeat: repeat;
-  background-size: 256px 256px;
-}
-
-/* Fixed sage accent line at top of viewport */
-.accent-line::after {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background-color: var(--color-accent);
-  z-index: 9998;
-}
-
-/* Dark mode — override warm palette via system preference */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-warm-50: #1a1a17;
-    --color-warm-100: #1f1f1c;
-    --color-warm-200: #262622;
-    --color-warm-300: #33332f;
-    --color-warm-400: #4a4a44;
-    --color-warm-500: #818178;
-    --color-warm-600: #a3a19a;
-    --color-warm-700: #babab0;
-    --color-warm-800: #e6e2db;
-    --color-warm-900: #fffcf7;
-
-    --color-accent: #a8b5a1;
-    --color-accent-hover: #c5dac7;
-    --color-accent-light: #506354;
-    --color-accent-muted: #445748;
-
-    --color-surface: #1a1a17;
-    --color-surface-container: #1f1f1c;
-    --color-surface-container-low: #1c1c19;
-    --color-surface-container-lowest: #141411;
-    --color-surface-dim: #141411;
-    --color-surface-bright: #262622;
-    --color-primary: #a8b5a1;
-    --color-primary-container: #445748;
-    --color-secondary: #a3a19a;
-    --color-secondary-container: #33332f;
-    --color-tertiary: #a3a19a;
-    --color-on-surface: #e6e2db;
-    --color-on-surface-variant: #babab0;
-    --color-on-primary: #1a1a17;
-    --color-on-background: #e6e2db;
-    --color-outline-variant: #4a4a44;
+@layer components {
+  /* Every floating element: flat, square, with a solid ink border. */
+  .panel {
+    @apply bg-paper text-ink border-2 border-ink;
   }
 
-  .grain::before {
-    opacity: 0.02;
+  .button {
+    @apply inline-block bg-ink text-paper font-semibold no-underline;
+    padding: 12px 16px;
+    font-size: 17px;
+    line-height: 1.3;
   }
+
+  .button:hover {
+    background: color-mix(in srgb, var(--color-ink) 82%, var(--color-paper));
+  }
+
+  .lead {
+    max-width: 34em;
+    font-size: 21px;
+  }
+
+  .facts {
+    @apply text-soft;
+  }
+
+  /* Rendered Markdown */
+  .prose {
+    font-size: 20px;
+    line-height: 1.65;
+  }
+
+  .prose > * + * {
+    margin-top: 18px;
+  }
+
+  .prose > h2 {
+    margin-top: 44px;
+  }
+
+  .prose > h3 {
+    margin-top: 32px;
+  }
+
+  .prose :is(ul, ol) {
+    padding-left: 1.3em;
+  }
+
+  .prose ul {
+    list-style: disc;
+  }
+
+  .prose ol {
+    list-style: decimal;
+  }
+
+  .prose blockquote {
+    @apply border-l-2 border-ink;
+    padding-left: 18px;
+  }
+
+  .prose pre {
+    @apply border-2 border-ink;
+    overflow-x: auto;
+    padding: 14px 16px;
+    font-size: 16px;
+  }
+
+  @media (width < 700px) {
+    .prose {
+      font-size: 18.5px;
+    }
+  }
+}
+
+/* The stage shrinks between the world and a page; cut off what sticks out. */
+::view-transition-group(stage) {
+  overflow: clip;
+  animation-duration: 0.5s;
 }
