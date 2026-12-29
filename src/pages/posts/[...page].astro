@@ -16,6 +16,9 @@ export async function getStaticPaths({
 }) {
   const posts = await getCollection("posts", isVisiblePost);
 
+  // paginate() emits an empty first page even when there are no posts
+  if (posts.length === 0) return [];
+
   posts.sort(sortByDateDesc);
 
   return paginate(posts, { pageSize: 10 });

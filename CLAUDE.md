@@ -15,7 +15,7 @@ npm run build     # Build production site to ./dist/
 npm run preview   # Preview production build locally
 ```
 
-**Note:** This project uses `npm` as the package manager. Node >= 20.17.0 required.
+**Note:** This project uses `npm` as the package manager. Node >= 22.23.4 required (pinned in `.node-version`).
 
 **Linting & Formatting (Biome):**
 ```bash
@@ -23,7 +23,10 @@ npm run lint      # Lint with Biome
 npm run lint:fix  # Lint and auto-fix
 npm run format    # Format with Biome
 npm run check     # Lint + format combined (auto-fix)
+npm run typecheck # Type-check .astro and .ts files (astro check)
 ```
+
+**TypeScript** stays on 6.x until `@astrojs/check` supports 7.
 
 ## Architecture
 

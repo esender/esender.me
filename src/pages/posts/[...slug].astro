@@ -3,10 +3,10 @@ import { getCollection, render } from "astro:content";
 import MicroLabel from "@components/MicroLabel.astro";
 import Content from "@layouts/Content.astro";
 import Layout from "@layouts/Layout.astro";
-import { formatDateShort } from "@utils/date";
+import { formatDateShort, isVisiblePost } from "@utils/date";
 
 export async function getStaticPaths() {
-  const blogEntries = await getCollection("posts");
+  const blogEntries = await getCollection("posts", isVisiblePost);
   return blogEntries.map((entry) => ({
     params: { slug: entry.id },
     props: { entry },
