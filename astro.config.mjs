@@ -5,6 +5,9 @@ import icon from "astro-icon";
 // https://astro.build/config
 export default defineConfig({
   site: "https://esender.me",
+  // Astro 7 defaults to "jsx", which drops line breaks between text and inline
+  // tags ("at\n<a>Taktile</a>" renders as "atTaktile").
+  compressHTML: true,
   integrations: [icon()],
   vite: {
     plugins: [tailwindcss()],
