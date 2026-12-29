@@ -5,6 +5,7 @@ import {
   contextOf,
   createCanvas,
   hash,
+  lerp,
   mix,
   type Pen,
 } from "@scene/pixels";
@@ -40,8 +41,8 @@ export interface Frame {
   light: Light;
   layers: Layers;
   lit: LitLayers;
-  /** The low strip on top of reading pages. */
-  strip: boolean;
+  /** 0 fills the screen, 1 is the low strip on top of reading pages. */
+  fold: number;
   narrow: boolean;
   /** World x of the left edge of the screen. */
   cameraX: number;
@@ -51,6 +52,10 @@ export interface Frame {
   /** -1 walks left, 1 walks right, 0 stands. */
   walking: -1 | 0 | 1;
 }
+
+/** Height of the sky image above a ground at this screen y. */
+export const skyHeight = (ground: number) =>
+  Math.max(60, Math.round(ground * 0.88));
 
 /** Screen y of the ground at a world x. */
 const groundY = ({ ground }: Frame, x: number) =>
@@ -79,9 +84,10 @@ let moonSprite: OffscreenCanvas | undefined;
 
 function drawSky(frame: Frame) {
   const { ctx, pen, w, h, time, season, hour, rain, light, lit } = frame;
-  const { ground, narrow, strip, cameraX } = frame;
+  const { ground, narrow, fold, cameraX } = frame;
   pen(lit.horizon, 0, 0, w, h);
-  ctx.drawImage(lit.sky, 0, 0);
+  // While the stage folds, the sky image of the old size is stretched.
+  ctx.drawImage(lit.sky, 0, 0, w, skyHeight(ground));
   if (!rain) {
     if (light.night > 0.2) drawStars(frame);
     if (light.sun > -0.2) {
@@ -118,7 +124,8 @@ function drawSky(frame: Frame) {
   for (let i = 0; i < (rain ? 9 : 5); i++) {
     const drift = i * (rain ? 120 : 230) + time / 260 - cameraX * 0.05;
     const x = (((drift % span) + span) % span) - 130;
-    const y = (strip ? 10 : 30) + ((i * 43) % (narrow ? 150 : 110));
+    const y =
+      Math.round(lerp(30, 10, fold)) + ((i * 43) % (narrow ? 150 : 110));
     ctx.drawImage(lit.clouds[i % lit.clouds.length], Math.round(x), y);
   }
 }

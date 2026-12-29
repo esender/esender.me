@@ -44,7 +44,7 @@ const { title, description, view = "page", place } = Astro.props;
         <slot />
       ) : (
         <>
-          <main class="relative mx-auto max-w-[1020px] px-[18px] pt-[236px] pb-section sm:px-6 min-[700px]:pt-[310px]">
+          <main class="relative mx-auto max-w-[1020px] px-[18px] pt-[calc(var(--strip-height)+26px)] pb-section sm:px-6 min-[700px]:pt-[calc(var(--strip-height)+40px)]">
             <slot />
           </main>
           <Footer />

@@ -32,6 +32,9 @@ export function rgb(hex: string): Rgb {
 export const clamp = (v: number, min = 0, max = 1) =>
   Math.max(min, Math.min(max, v));
 
+/** The number between `a` (`t` = 0) and `b` (`t` = 1). */
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
 /** Blends two hex colours; `t` = 0 gives `a`, 1 gives `b`. */
 export function mix(a: string, b: string, t: number): string {
   const [from, to] = [rgb(a), rgb(b)];

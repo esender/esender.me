@@ -49,7 +49,10 @@ Labels are written in normal case, without extra letter spacing.
 ## Layout
 
 - Pages are at most 1020px wide, reading columns at most 680px.
-- The strip is 270px high, or 210px below 700px. It scrolls away with the page.
+- The strip (`--strip-height`) is 270px high, or 210px below 700px. On screens from
+  1075px high it grows with the pixels of the scene. It scrolls away with the page.
+- Between the world and a page the stage folds and opens in 0.7s; the hiker stays in
+  sight. With reduced motion it jumps.
 - Sections are `section` (4.5rem) apart.
 - Rows in a list are divided by a thin line in `ink` at 25%.
 

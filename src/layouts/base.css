@@ -30,6 +30,36 @@
   }
 }
 
+/* The strip on reading pages. On high screens the scene has larger pixels
+   (the steps are those of `#resize` in scene.ts), so the hiker needs more room. */
+:root {
+  --strip-height: 270px;
+}
+
+@media (width < 700px) {
+  :root {
+    --strip-height: 210px;
+  }
+}
+
+@media (width >= 700px) and (height >= 1075px) {
+  :root {
+    --strip-height: 345px;
+  }
+}
+
+@media (width >= 700px) and (height >= 1505px) {
+  :root {
+    --strip-height: 460px;
+  }
+}
+
+@media (width >= 700px) and (height >= 1935px) {
+  :root {
+    --strip-height: 575px;
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -155,8 +185,13 @@
   }
 }
 
-/* The stage shrinks between the world and a page; cut off what sticks out. */
-::view-transition-group(stage) {
-  overflow: clip;
-  animation-duration: 0.5s;
+/* The scene moves the stage itself (`#setStrip` in scene.ts). Show it live
+   instead of fading between two pictures of it. */
+::view-transition-group(stage),
+::view-transition-new(stage) {
+  animation: none;
+}
+
+::view-transition-old(stage) {
+  display: none;
 }

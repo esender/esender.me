@@ -6,6 +6,7 @@
   id="stage"
   aria-hidden="true"
   transition:name="stage"
+  transition:animate="none"
   transition:persist="stage"
 >
   <canvas></canvas>
@@ -36,14 +37,13 @@
   body[data-view="page"] #stage {
     position: absolute;
     bottom: auto;
-    height: 270px;
+    height: var(--strip-height);
     touch-action: auto;
   }
 
-  @media (width < 700px) {
-    body[data-view="page"] #stage {
-      height: 210px;
-    }
+  /* The scene folds in front of the text, below the card, nav and controls. */
+  #stage[data-folding] {
+    z-index: 10;
   }
 
   @media (prefers-reduced-motion: reduce) {
