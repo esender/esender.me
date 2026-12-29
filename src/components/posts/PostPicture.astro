@@ -1,0 +1,23 @@
+---
+interface Props {
+  image?: string;
+  /** Moves the view of the still, so that neighbours do not look the same. */
+  index: number;
+}
+
+const { image, index } = Astro.props;
+const OFFSETS = [-60, 95, 10, 190, -150];
+---
+
+{
+  image ? (
+    <img src={image} alt="" loading="lazy" class="aspect-[8/5] w-full object-cover" />
+  ) : (
+    <canvas
+      class="block aspect-[8/5] w-full bg-sky [image-rendering:pixelated]"
+      aria-hidden="true"
+      data-still="cabin"
+      data-offset={OFFSETS[index % OFFSETS.length]}
+    />
+  )
+}

@@ -1,60 +1,45 @@
 ---
 import type { CollectionEntry } from "astro:content";
+import PostPicture from "@components/posts/PostPicture.astro";
 import { formatDateFull } from "@utils/date";
 
-type PostProps = CollectionEntry<"posts">["data"];
-interface Props extends PostProps {
-  slug: string;
+interface Props {
+  post: CollectionEntry<"posts">;
   index: number;
+  /** The large entry on top of the list. */
+  featured?: boolean;
 }
 
-const { title, date, category, published, description, image, slug, index } =
-  Astro.props;
-
-const formattedDate = formatDateFull(date);
-
-const isOdd = index % 2 !== 0;
+const { post, index, featured = false } = Astro.props;
+const { title, date, category, published, description, image } = post.data;
 ---
 
-<article
+<a
+  href={`/posts/${post.id}/`}
   class:list={[
-    "group relative py-12 sm:py-16 cursor-pointer",
-    "transition-colors duration-200",
-    isOdd ? "bg-surface-container" : "bg-surface",
+    "grid items-center font-normal text-ink no-underline hover:bg-hover",
+    featured
+      ? "gap-x-7 gap-y-3.5 bg-hover p-3.5 min-[700px]:grid-cols-[minmax(0,1.3fr)_1fr]"
+      : "-mx-2.5 grid-cols-[96px_1fr] gap-3.5 p-2.5 min-[700px]:grid-cols-[150px_1fr] min-[700px]:gap-5",
   ]}
 >
-  <a class="no-underline no-animation absolute inset-0" href={`/posts/${slug}`} tabindex="-1" aria-hidden="true" />
-  <div class="max-w-5xl mx-auto px-6 sm:px-8">
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
-      <div class="md:col-span-9">
-        <div class="flex items-center gap-2 text-warm-500 mb-1">
-          <span class="label-md">{formattedDate}</span>
-          <span class="label-md">/</span>
-          <span class="label-md text-primary font-bold">{category}</span>
-          {
-            !published && (
-              <span class="bg-on-surface-variant/10 inline-block px-1.5 rounded text-on-surface-variant text-xs uppercase font-mono font-normal ml-2">
-                Draft
-              </span>
-            )
-          }
-        </div>
-        <h2 class="text-headline-lg text-warm-900 mb-3 group-hover:text-primary transition-colors duration-300">
-          <a class="no-underline text-warm-900 group-hover:text-primary no-animation" href={`/posts/${slug}`}>{title}</a>
-        </h2>
-        <p class="text-warm-600 text-base mb-6">
-          {description}
-        </p>
-        <a class="inline-flex items-center gap-2 label-md no-underline no-animation text-warm-900 group-hover:text-primary transition-colors duration-200" href={`/posts/${slug}`}>
-          Read Article
-          <span class="w-10 h-[1px] bg-primary group-hover:w-16 transition-all duration-500"></span>
-        </a>
-      </div>
-      <div class="md:col-span-3">
-        <div class="aspect-[4/5] bg-surface-container overflow-hidden rounded-lg">
-          {image && <img src={image} alt={title} class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-700" />}
-        </div>
-      </div>
-    </div>
-  </div>
-</article>
+  <PostPicture image={image} index={index} />
+  <span class="block">
+    <strong
+      class:list={[
+        "block font-bold text-link",
+        featured
+          ? "mb-2 text-[25px] leading-[1.12] min-[700px]:text-[30px]"
+          : "text-[21px] leading-tight",
+      ]}
+    >
+      {title}
+    </strong>
+    <span class="facts block text-[17px]">
+      {formatDateFull(date)} / <span class="capitalize">{category}</span>
+      {!published && <span class="ml-1 border border-current px-1.5 text-[15px]">Draft</span>}
+    </span>
+    <span class:list={["block", !featured && "facts text-[17px]"]}>{description}</span>
+    {featured && <span class="mt-3 block font-semibold text-link underline underline-offset-3">Read Article</span>}
+  </span>
+</a>

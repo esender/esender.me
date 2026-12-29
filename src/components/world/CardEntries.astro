@@ -1,0 +1,22 @@
+---
+interface Props {
+  entries: { title: string; facts: string; href?: string }[];
+}
+---
+
+<ul>
+  {
+    Astro.props.entries.map(({ title, facts, href }) => (
+      <li class="border-t border-ink/25 py-2.5 leading-snug">
+        {href ? (
+          <a href={href} class="block no-underline hover:underline">
+            {title}
+          </a>
+        ) : (
+          <strong class="font-semibold">{title}</strong>
+        )}
+        <span class="facts block text-[16px]">{facts}</span>
+      </li>
+    ))
+  }
+</ul>

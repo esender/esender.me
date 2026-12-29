@@ -1,13 +1,83 @@
 ---
 import { getCollection } from "astro:content";
-import NavLink from "@layouts/NavLink.astro";
 import { isVisiblePost } from "@utils/date";
 
 const posts = await getCollection("posts", isVisiblePost);
+
+/** `section` is the part of the world that a link walks to on the homepage. */
+const links = [
+  { href: "/", label: "Home", section: "home" },
+  ...(posts.length
+    ? [{ href: "/posts/", label: "Blog", section: "blog" }]
+    : []),
+  { href: "/about/", label: "About" },
+];
+
+const isActive = (href: string) =>
+  href === "/"
+    ? Astro.url.pathname === "/"
+    : Astro.url.pathname.startsWith(href);
 ---
 
-<nav class:list={["flex gap-4 font-sans font-medium tracking-tight", "sm:gap-6", "md:gap-10"]}>
-  <NavLink href="/">Home</NavLink>
-  {!!posts.length && <NavLink href="/posts/">Blog</NavLink>}
-  <NavLink href="/about/">About</NavLink>
+<nav id="nav" class="panel" aria-label="Main" transition:name="nav">
+  {
+    links.map(({ href, label, section }) => (
+      <a
+        href={href}
+        data-section-link={section}
+        aria-current={isActive(href) ? "page" : undefined}
+      >
+        {label}
+      </a>
+    ))
+  }
 </nav>
+
+<style>
+  #nav {
+    position: fixed;
+    z-index: 20;
+    top: 16px;
+    left: 20px;
+    display: flex;
+    gap: 4px;
+    padding: 5px;
+  }
+
+  :global(body[data-view="page"]) #nav {
+    position: absolute;
+  }
+
+  a {
+    padding: 11px 14px;
+    color: var(--color-ink);
+    font-size: 17px;
+    line-height: 1;
+    text-decoration: none;
+  }
+
+  a:hover {
+    background: var(--color-hover);
+  }
+
+  a[aria-current] {
+    background: var(--color-on);
+    color: var(--color-on-ink);
+  }
+
+  @media (width < 700px) {
+    #nav {
+      top: 8px;
+      right: 66px;
+      left: 8px;
+      gap: 0;
+      padding: 1px;
+    }
+
+    a {
+      flex: 1;
+      padding: 14px 2px;
+      text-align: center;
+    }
+  }
+</style>

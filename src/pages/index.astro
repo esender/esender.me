@@ -1,127 +1,166 @@
 ---
 import { getCollection } from "astro:content";
-import CTAButton from "@components/CTAButton.astro";
-import MicroLabel from "@components/MicroLabel.astro";
-import SectionHeading from "@components/SectionHeading.astro";
+import ContactCTA from "@components/ContactCTA.astro";
+import CardEntries from "@components/world/CardEntries.astro";
+import Label from "@components/world/Label.astro";
 import Layout from "@layouts/Layout.astro";
-import { CONTACT_EMAIL } from "@utils/config";
+import type { ObjectId } from "@scene/places";
 import {
+  formatDateFull,
   formatDateShort,
   isVisiblePost,
   sortByDateDesc,
 } from "@utils/date";
 
-const posts = (await getCollection("posts", isVisiblePost))
-  .sort(sortByDateDesc)
-  .slice(0, 5);
+const posts = (await getCollection("posts", isVisiblePost)).sort(
+  sortByDateDesc
+);
+
+/** The two newest posts stand at the cabin and at the letterbox. */
+const cabinObjects: ObjectId[] = ["cabin", "letterbox"];
+const latest = posts.slice(0, cabinObjects.length);
+
+const works = [
+  { title: "Component Library", facts: "Design System" },
+  { title: "CLI Dashboard", facts: "Developer Tools" },
+  { title: "Berlin Streets", facts: "Photography" },
+  { title: "Decision Engine UI", facts: "Web App" },
+];
 ---
 
-<Layout title="Marat Abdulin">
-  <!-- Hero -->
-  <section class="max-w-7xl mx-auto px-5 sm:px-12 lg:w-10/12 pt-28 pb-section lg:pt-section-lg lg:pb-section-lg">
-    <MicroLabel>Software Engineer — Berlin</MicroLabel>
-    <h1
-      class="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tighter leading-[1.1] mb-6 max-w-3xl"
-    >
-      Building <span class="text-primary">interfaces</span> that disappear
-      into the experience
-    </h1>
-    <p class="text-lg lg:text-xl leading-relaxed text-on-surface-variant max-w-2xl">
-      I'm Marat Abdulin, a software engineer at
-      <a href="https://taktile.com/">Taktile</a>. I believe the best interfaces are
-      the ones you don't notice — they just work, getting out of your way so you can
-      focus on what matters. Off the clock, I'm capturing life through a lens, chasing
-      trails, or exploring the latest AI tools.
-    </p>
-  </section>
-
-  <!-- Selected Works -->
-  {import.meta.env.DEV && (
-    <section class="max-w-7xl mx-auto px-5 sm:px-12 lg:w-10/12 pb-section lg:pb-section-lg">
-      <div class="flex justify-between items-baseline mb-10">
-        <div>
-          <MicroLabel>Portfolio</MicroLabel>
-          <SectionHeading>
-            Selected Works
-          </SectionHeading>
-        </div>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
-        <div class="md:col-span-8 group">
-          <div class="bg-warm-200 rounded-2xl aspect-[16/10] mb-4 overflow-hidden transition-transform duration-300"></div>
-          <span class="font-mono text-xs uppercase tracking-[0.1em] text-warm-400">Design System</span>
-          <h3 class="text-xl font-bold tracking-tight mt-1 mb-0">Component Library</h3>
-        </div>
-        <div class="md:col-span-4 group">
-          <div class="bg-warm-300 rounded-2xl aspect-[4/3] mb-4 overflow-hidden transition-transform duration-300"></div>
-          <span class="font-mono text-xs uppercase tracking-[0.1em] text-warm-400">Developer Tools</span>
-          <h3 class="text-xl font-bold tracking-tight mt-1 mb-0">CLI Dashboard</h3>
-        </div>
-        <div class="md:col-span-4 group">
-          <div class="bg-accent-muted rounded-2xl aspect-[4/3] mb-4 overflow-hidden transition-transform duration-300"></div>
-          <span class="font-mono text-xs uppercase tracking-[0.1em] text-warm-400">Photography</span>
-          <h3 class="text-xl font-bold tracking-tight mt-1 mb-0">Berlin Streets</h3>
-        </div>
-        <div class="md:col-span-8 group">
-          <div class="bg-warm-200 rounded-2xl aspect-[16/10] mb-4 overflow-hidden transition-transform duration-300"></div>
-          <span class="font-mono text-xs uppercase tracking-[0.1em] text-warm-400">Web App</span>
-          <h3 class="text-xl font-bold tracking-tight mt-1 mb-0">Decision Engine UI</h3>
-        </div>
+<Layout title="Marat Abdulin" view="world" place="city">
+  <main id="card" class="panel" aria-live="polite">
+    <section data-section="home" data-place="city">
+      <h1>Building interfaces that disappear into the experience</h1>
+      <p class="facts">Software Engineer — Berlin</p>
+      <p>
+        I'm Marat Abdulin, a software engineer at
+        <a href="https://taktile.com/">Taktile</a>. I believe the best interfaces are
+        the ones you don't notice — they just work, getting out of your way so you can
+        focus on what matters. Off the clock, I'm capturing life through a lens, chasing
+        trails, or exploring the latest AI tools.
+      </p>
+      <div class="border-t border-ink/25 pt-3">
+        <ContactCTA>
+          <h2 class="text-[21px]">Let's build something together</h2>
+        </ContactCTA>
       </div>
     </section>
-  )}
 
-  <!-- The Logbook -->
-  {import.meta.env.DEV && posts.length > 0 && (
-    <section class="bg-surface-container py-section lg:py-section-lg">
-      <div class="max-w-7xl mx-auto px-5 sm:px-12 lg:w-10/12">
-        <div class="flex justify-between items-baseline mb-10">
-          <div>
-            <MicroLabel>Writing</MicroLabel>
-            <SectionHeading>
-              The Logbook
-            </SectionHeading>
-          </div>
-          <a
-            href="/posts/"
-            class="no-underline no-animation text-sm font-mono uppercase tracking-[0.1em] text-warm-400 hover:text-warm-800 transition-colors"
-          >
-            View all &rarr;
+    {
+      import.meta.env.DEV && (
+        <section data-section="projects" data-place="workshop" hidden>
+          <h2>Selected Works</h2>
+          <p class="facts">Portfolio</p>
+          <CardEntries entries={works} />
+        </section>
+      )
+    }
+
+    {
+      posts.length > 0 && (
+        <section data-section="blog" data-place="cabin" hidden>
+          <h2>The Logbook</h2>
+          <p class="facts">Writing</p>
+          <CardEntries
+            entries={latest.map(({ id, data }) => ({
+              title: data.title,
+              facts: `${formatDateShort(data.date)}, ${data.category}`,
+              href: `/posts/${id}/`,
+            }))}
+          />
+          <a href="/posts/" class="button mt-1.5">
+            View all ({posts.length})
           </a>
-        </div>
-        <div>
-          {posts.map((post, i) => (
-            <a
-              href={`/posts/${post.id}/`}
-              class="no-underline no-animation group flex items-baseline gap-4 sm:gap-6 py-6 transition-colors hover:text-accent"
-            >
-              <span class="font-mono text-sm text-warm-300 tabular-nums">
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <span class="font-bold text-lg sm:text-xl tracking-tight text-warm-800 group-hover:translate-x-1 transition-transform duration-200 flex-1">
-                {post.data.title}
-              </span>
-              <span class="hidden sm:inline font-mono text-xs uppercase tracking-[0.1em] text-warm-400">
-                {post.data.category}
-              </span>
-              <span class="font-mono text-xs text-warm-400 shrink-0">
-                {formatDateShort(post.data.date)}
-              </span>
-            </a>
-          ))}
-        </div>
-      </div>
-    </section>
-  )}
+        </section>
+      )
+    }
 
-  <!-- CTA -->
-  <section class="max-w-7xl mx-auto px-5 sm:px-12 lg:w-10/12 py-section lg:py-section-lg text-center">
-    <MicroLabel class="justify-center">Get in Touch</MicroLabel>
-    <SectionHeading class="lg:text-5xl mb-6 max-w-2xl mx-auto">
-      Let's build something <span class="text-primary">together</span>
-    </SectionHeading>
-    <CTAButton href={`mailto:${CONTACT_EMAIL}`}>
-      Say Hello
-    </CTAButton>
-  </section>
+    {
+      latest.map(({ id, data }) => (
+        <section data-preview={id} data-of="blog" hidden>
+          <h2>{data.title}</h2>
+          <p class="facts">{formatDateFull(data.date)}</p>
+          <p>{data.description}</p>
+          <a href={`/posts/${id}/`} class="button">
+            Read Article
+          </a>
+          <button
+            type="button"
+            class="min-h-11 px-4 font-semibold text-link underline underline-offset-3"
+            data-close-preview
+          >
+            Back
+          </button>
+        </section>
+      ))
+    }
+  </main>
+
+  <Label place="city" object="tvTower" href="/about/">About</Label>
+  {
+    latest.map(({ id, data }, i) => (
+      <Label place="cabin" object={cabinObjects[i]} href={`/posts/${id}/`} opens={id}>
+        {data.title}
+      </Label>
+    ))
+  }
+
+  <noscript>
+    <style is:inline>
+      /* Without the walk between places, the card shows all of them. */
+      body[data-view="world"] { overflow: auto; }
+      #card { position: relative; max-height: none; margin: 88px 8px 20px; top: 0; left: 0; }
+      #card [data-section][hidden] { margin-top: 28px; }
+      /* Tailwind hides [hidden] with !important in "base"; an earlier layer wins. */
+      @layer theme {
+        #card [data-section][hidden] { display: block !important; }
+      }
+    </style>
+  </noscript>
 </Layout>
+
+<style is:global>
+  body[data-view="world"] {
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  #card {
+    position: fixed;
+    z-index: 15;
+    top: 88px;
+    left: 20px;
+    width: 400px;
+    max-height: calc(100svh - 250px);
+    overflow: auto;
+    padding: 22px 24px;
+    view-transition-name: card;
+  }
+
+  #card section > :is(h1, h2) {
+    margin-bottom: 6px;
+    font-size: 32px;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+  }
+
+  #card section > p {
+    margin-bottom: 12px;
+  }
+
+  @media (width < 700px) {
+    #card {
+      top: 66px;
+      right: 8px;
+      left: 8px;
+      width: auto;
+      max-height: 40svh;
+      padding: 16px 18px;
+    }
+
+    #card section > :is(h1, h2) {
+      font-size: 26px;
+    }
+  }
+</style>

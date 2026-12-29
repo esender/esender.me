@@ -22,14 +22,14 @@ const links = [
 ];
 ---
 
-<div class:list={["flex items-center gap-4", className]}>
+<div class:list={["flex items-center gap-1", className]}>
   {
     links.map(({ name, href, label }) => (
       <a
         href={href}
         target={href.startsWith("mailto:") ? undefined : "_blank"}
         rel={href.startsWith("mailto:") ? undefined : "noopener noreferrer"}
-        class="no-animation no-underline text-warm-400 hover:text-warm-600 transition-colors duration-200"
+        class="grid size-11 place-items-center text-ink no-underline hover:bg-hover"
         aria-label={label}
       >
         <Icon name={name} size="1.25em" />
