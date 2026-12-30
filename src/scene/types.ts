@@ -15,8 +15,19 @@ export interface Layers {
   hills: ImageBitmap;
   /** The main layer as a flat dark shape, for ground shadows. */
   silhouette: ImageBitmap;
-  /** Lit window pixels, in three groups that switch at different times. */
-  glowing: ImageBitmap[];
-  /** The same pixels as daytime glass. */
-  glass: ImageBitmap[];
+  windows: Windows;
 }
+
+/** The windows of the main layer, cut out of it and packed together. */
+export interface Windows {
+  /** Every cell twice: lit, and as daytime glass. */
+  atlas: ImageBitmap;
+  /** Where each cell belongs; the three groups switch at different times. */
+  cells: { x: number; y: number; group: number }[];
+}
+
+/** Every bitmap of a season, to hand them over or to free them. */
+export const bitmapsOf = ({ windows, ...layers }: Layers): ImageBitmap[] => [
+  ...Object.values(layers),
+  windows.atlas,
+];

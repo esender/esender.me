@@ -13,7 +13,13 @@ import { drawFrame } from "@scene/render";
 import { SPOTS, type SpotId } from "@scene/spots";
 import { drawStill } from "@scene/still";
 import { BASE, GAP } from "@scene/terrain";
-import { type Layers, PLACES, type PlaceId, type Season } from "@scene/types";
+import {
+  bitmapsOf,
+  type Layers,
+  PLACES,
+  type PlaceId,
+  type Season,
+} from "@scene/types";
 
 /** Walking speed in places per second. */
 const WALK_SPEED = 0.66;
@@ -21,8 +27,14 @@ const WALK_SPEED = 0.66;
 const LONGEST_WALK = 3.5;
 /** Seconds in which the stage folds into the strip, or opens again. */
 const FOLD_TIME = 0.7;
-/** Seasons kept in memory; each one takes about 70 MB. */
+/** Seasons kept in memory; each one takes about 15 MB. */
 const SEASONS_KEPT = 2;
+
+/**
+ * Milliseconds between two frames while the hiker stands: 30 per second save
+ * the battery. A little less than 1000 / 30, as screens are never exact.
+ */
+const REST_FRAME = 31;
 
 interface Callbacks {
   /** The hiker arrived at a place, left it, or the screen was resized. */
@@ -203,7 +215,7 @@ export class Scene {
       if (this.#baked.size <= SEASONS_KEPT) break;
       const needed = [season, this.#conditions.season, this.#shownSeason];
       if (needed.includes(old)) continue;
-      for (const bitmap of Object.values(unused).flat()) bitmap.close();
+      for (const bitmap of bitmapsOf(unused)) bitmap.close();
       this.#baked.delete(old);
     }
     if (season === this.#conditions.season) this.#callbacks.onReady();
@@ -230,6 +242,7 @@ export class Scene {
     // The observer starts the loop again when the canvas scrolls into view.
     if (!this.#visible) return;
     this.#requestFrame();
+    if (!this.#moving && time - this.#lastFrame < REST_FRAME) return;
     const seconds = Math.min(0.08, (time - this.#lastFrame) / 1000);
     this.#lastFrame = time;
     this.#conditions.advance(seconds);
@@ -238,6 +251,11 @@ export class Scene {
     if (layers && this.#shownSeason) {
       this.#draw(layers, this.#shownSeason, time, seconds);
     }
+  }
+
+  /** The camera moves; only then do slow frames show. */
+  get #moving() {
+    return this.#folding !== null || this.#position !== this.#target;
   }
 
   #walk(seconds: number): -1 | 0 | 1 {

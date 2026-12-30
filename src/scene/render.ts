@@ -70,7 +70,6 @@ export function drawFrame(frame: Frame) {
   drawSky(frame);
   drawBackground(frame);
   drawMain(frame);
-  drawWindows(frame);
   if (light.sun > 0.02 && !rain) drawShadows(frame);
   if (rain) drawPuddles(frame);
   drawLake(frame);
@@ -176,36 +175,13 @@ function drawBackground({ ctx, lit, cameraX, ground }: Frame) {
   ctx.drawImage(lit.hills, Math.round(-cameraX * 0.38 - 420), ground - 158);
 }
 
-/** Draws the visible part of a layer that is as large as the main strip. */
-function putStrip(
-  { ctx, w, cameraX, ground }: Frame,
-  layer: CanvasImageSource
-) {
+function drawMain(frame: Frame) {
+  const { ctx, pen, w, h, lit, cameraX, ground } = frame;
   const left = cameraX - STRIP_LEFT;
   const y = ground - BASE;
-  ctx.drawImage(layer, left, 0, w, STRIP_HEIGHT, 0, y, w, STRIP_HEIGHT);
-}
-
-function drawMain(frame: Frame) {
-  const { pen, w, h, lit, ground } = frame;
-  putStrip(frame, lit.main);
-  const bottom = ground - BASE + STRIP_HEIGHT;
+  ctx.drawImage(lit.main, left, 0, w, STRIP_HEIGHT, 0, y, w, STRIP_HEIGHT);
+  const bottom = y + STRIP_HEIGHT;
   if (bottom < h) pen(SOIL[0], 0, bottom, w, h);
-}
-
-function drawWindows(frame: Frame) {
-  const { ctx, light, layers } = frame;
-  light.windows.forEach((on, group) => {
-    if (on < 1) {
-      ctx.globalAlpha = (1 - on) * (light.sun < 0 ? 0.35 : 1);
-      putStrip(frame, layers.glass[group]);
-    }
-    if (on > 0) {
-      ctx.globalAlpha = on;
-      putStrip(frame, layers.glowing[group]);
-    }
-  });
-  ctx.globalAlpha = 1;
 }
 
 /** Leans the silhouette of the strip over the ground, away from the sun. */
@@ -233,9 +209,22 @@ function drawShadows(frame: Frame) {
   ctx.restore();
 }
 
+let mirror: OffscreenCanvas | undefined;
+
+/**
+ * Copies the frame as it is now, for reflections. Drawing a canvas onto itself
+ * makes the browser copy all of it for every single row.
+ */
+function mirrorOf({ ctx, w, h }: Frame): OffscreenCanvas {
+  if (mirror?.width !== w || mirror.height !== h) mirror = createCanvas(w, h);
+  contextOf(mirror).drawImage(ctx.canvas, 0, 0);
+  return mirror;
+}
+
 /** Wet ground mirrors what stands on it, row by row. */
 function drawPuddles(frame: Frame) {
   const { ctx, w, time, cameraX } = frame;
+  const above = mirrorOf(frame);
   for (let row = 0; row < 13; row++) {
     const ripple = Math.round(Math.sin(row / 1.7 + time / 240));
     ctx.globalAlpha = 0.5 - row * 0.025;
@@ -252,7 +241,7 @@ function drawPuddles(frame: Frame) {
       const from = Math.max(0, y - 6 - row * 5);
       const to = y + 4 + row;
       ctx.drawImage(
-        ctx.canvas,
+        above,
         left,
         from,
         visible,
@@ -278,11 +267,12 @@ function drawLake(frame: Frame) {
   const to = Math.min(w, right);
   const width = to - from;
   const top = ground + 5;
+  const above = mirrorOf(frame);
   for (let row = 0; row < h - top; row++) {
     const wave = Math.sin(row / 2.1 + time / 520) * (0.6 + row / 26);
     const source = Math.max(0, top - 6 - row * 1.5);
     const x = from + Math.round(wave);
-    ctx.drawImage(ctx.canvas, from, source, width, 1, x, top + row, width, 1);
+    ctx.drawImage(above, from, source, width, 1, x, top + row, width, 1);
   }
   ctx.fillStyle = `${mix(sea[0], "#0a1230", light.night * 0.7)}66`;
   ctx.fillRect(from, top, width, h);

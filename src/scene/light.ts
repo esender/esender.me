@@ -2,6 +2,7 @@ import { DAWN_SKY, DAY_SKY, DUSK_SKY, NIGHT_SKY } from "@scene/palettes";
 import { clamp, contextOf, createCanvas, memo, mix } from "@scene/pixels";
 import { elevation, SUN } from "@scene/sun";
 import type { Layers, Ramp, Season } from "@scene/types";
+import { drawWindows } from "@scene/windows";
 import { CLOUD_COUNT, cloud } from "./sprites/sky";
 
 export interface Light {
@@ -49,6 +50,7 @@ export interface LitLayers {
   sky: Ramp;
   /** The colour of the light itself. */
   color: string;
+  /** Its windows are already on or off. */
   main: OffscreenCanvas;
   far: OffscreenCanvas;
   hills: OffscreenCanvas;
@@ -65,6 +67,7 @@ export function relight(source: OffscreenCanvas | ImageBitmap, color: string) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.globalCompositeOperation = "destination-in";
   ctx.drawImage(source, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
   return canvas;
 }
 
@@ -72,7 +75,7 @@ export function relight(source: OffscreenCanvas | ImageBitmap, color: string) {
 export function lightLayers(
   layers: Layers,
   season: Season,
-  { sun, day, night, morning }: Light,
+  { sun, day, night, morning, windows }: Light,
   rain: boolean
 ): LitLayers {
   const dark = sun < 0;
@@ -93,10 +96,22 @@ export function lightLayers(
   let cloudColor = sun < 0.45 ? mix(color, sky[3], 0.5) : color;
   if (rain) cloudColor = mix(color, "#8c94a6", 0.6);
 
+  // Windows have their own light, so they come on top of the coloured walls.
+  const main = relight(layers.main, color);
+  const glass = dark ? 0.35 : 1;
+  drawWindows(
+    contextOf(main),
+    layers.windows,
+    0,
+    0,
+    (group) => windows[group],
+    (group) => (1 - windows[group]) * glass
+  );
+
   return {
     sky,
     color,
-    main: relight(layers.main, color),
+    main,
     far: relight(layers.far, mix(color, sky[2], 0.35)),
     hills: relight(layers.hills, mix(color, sky[3], 0.18)),
     clouds: Array.from({ length: CLOUD_COUNT }, (_, i) =>

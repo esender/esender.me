@@ -1,4 +1,4 @@
-import { SEASON_PALETTE, SOIL, WARM, WOOD } from "@scene/palettes";
+import { SEASON_PALETTE, SOIL, WOOD } from "@scene/palettes";
 import {
   contextOf,
   createCanvas,
@@ -7,8 +7,6 @@ import {
   type Pen,
   paint,
   penOn,
-  type Rgb,
-  rgb,
   roughNoise,
   shade,
 } from "@scene/pixels";
@@ -28,6 +26,7 @@ import {
   toStrip,
 } from "@scene/terrain";
 import type { Layers, Ramp, Season } from "@scene/types";
+import { splitWindows } from "@scene/windows";
 import { planks } from "./sprites/builder";
 import { farMountains, hills } from "./sprites/landscape";
 import { type House, streetLamp, tenement } from "./sprites/street";
@@ -48,15 +47,14 @@ const SILHOUETTE_TOP = BASE - 236;
 /** Bakes every layer of a season. Slow: call it from a worker. */
 export function bakeSeason(season: Season): Layers {
   const main = bakeMain(season);
-  const { glowing, glass } = splitWindows(main);
+  const windows = splitWindows(main);
   const silhouette = bakeSilhouette(main);
   return {
     main: main.transferToImageBitmap(),
     far: farMountains(season).transferToImageBitmap(),
     hills: hills(season).transferToImageBitmap(),
     silhouette: silhouette.transferToImageBitmap(),
-    glowing: glowing.map((c) => c.transferToImageBitmap()),
-    glass: glass.map((c) => c.transferToImageBitmap()),
+    windows,
   };
 }
 
@@ -181,41 +179,6 @@ function pier(pen: Pen) {
     pen(WOOD[1], left + i, BASE + 4, 4, 24);
     pen(WOOD[2], left + i, BASE + 4, 1, 24);
   }
-}
-
-const rgbKey = (r: number, g: number, b: number) => (r << 16) | (g << 8) | b;
-
-/** Copies lit windows out of the picture, so they can be switched on and off. */
-function splitWindows(main: OffscreenCanvas) {
-  const { width, height } = main;
-  const source = contextOf(main).getImageData(0, 0, width, height).data;
-  const warm = new Map<number, { on: Rgb; off: Rgb }>();
-  for (const [on, off] of Object.entries(WARM)) {
-    warm.set(rgbKey(...rgb(on)), { on: rgb(on), off: rgb(off) });
-  }
-  const blank = () => [0, 1, 2].map(() => new ImageData(width, height));
-  const glowing = blank();
-  const glass = blank();
-
-  for (let y = 0, i = 0; y < height; y++) {
-    for (let x = 0; x < width; x++, i += 4) {
-      if (!source[i + 3]) continue;
-      const color = warm.get(rgbKey(source[i], source[i + 1], source[i + 2]));
-      if (!color) continue;
-      // One group per window-sized cell, so that a window switches as a whole.
-      const cell = hash(Math.floor(x / 38), Math.floor((y + 9) / 27));
-      const group = Math.floor(cell * 3);
-      glowing[group].data.set([...color.on, 255], i);
-      glass[group].data.set([...color.off, 255], i);
-    }
-  }
-
-  const toCanvas = (data: ImageData) => {
-    const canvas = createCanvas(width, height);
-    contextOf(canvas).putImageData(data, 0, 0);
-    return canvas;
-  };
-  return { glowing: glowing.map(toCanvas), glass: glass.map(toCanvas) };
 }
 
 function bakeSilhouette(main: OffscreenCanvas): OffscreenCanvas {
