@@ -1,5 +1,4 @@
 ---
-import { Image } from "astro:assets";
 import type { CollectionEntry } from "astro:content";
 import { formatDateShort } from "@utils/date";
 
@@ -12,12 +11,13 @@ const { title, description, date, image, url, repo } =
 ---
 
 <article>
-  <Image
-    src={image}
+  {/* The file as it is: a resized or compressed copy would blur the pixels. */}
+  <img
+    src={image.src}
+    width={image.width}
+    height={image.height}
     alt=""
-    widths={[480, 800, 1200]}
-    sizes="(width < 700px) 100vw, 490px"
-    class="mb-4 aspect-[8/5] w-full border-2 border-ink object-cover"
+    class="mb-4 w-full border-2 border-ink"
   />
   <h2>{title}</h2>
   <p class="facts">{formatDateShort(date)}</p>

@@ -50,8 +50,9 @@ The site uses Astro Content Collections with Zod schemas for type-safe content:
   - Sorted by `order` field (descending)
 
 - **`ideas`** (`src/content/ideas/`): Small things Marat wanted to exist
-  - Schema: `title`, `description` (why it exists), `date`, `image` (screenshot next to the file, 8:5), `url`, `repo`
+  - Schema: `title`, `description` (why it exists), `date`, `image` (pixel art next to the file), `url`, `repo`
   - Stored as YAML files. Sorted by `date`; the two newest also stand in the workshop on Home
+  - The pictures are drawn after the real apps by `node scripts/idea-pictures.mjs`; add a function there for a new idea, never a plain screenshot
   - Say why the thing exists. No excuses or notes about who wrote the code, and no language of the app
 
 ### Path Aliases
