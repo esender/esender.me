@@ -7,6 +7,7 @@ const posts = await getCollection("posts", isVisiblePost);
 /** `section` is the part of the world that a link walks to on the homepage. */
 const links = [
   { href: "/", label: "Home", section: "home" },
+  { href: "/ideas/", label: "Ideas", section: "ideas" },
   ...(posts.length
     ? [{ href: "/posts/", label: "Blog", section: "blog" }]
     : []),

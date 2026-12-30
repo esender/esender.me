@@ -1,0 +1,29 @@
+---
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import { formatDateShort } from "@utils/date";
+
+interface Props {
+  idea: CollectionEntry<"ideas">;
+}
+
+const { title, description, language, date, image, url, repo } =
+  Astro.props.idea.data;
+---
+
+<article>
+  <Image
+    src={image}
+    alt=""
+    widths={[480, 800, 1200]}
+    sizes="(width < 700px) 100vw, 490px"
+    class="mb-4 aspect-[8/5] w-full border-2 border-ink object-cover"
+  />
+  <h2>{title}</h2>
+  <p class="facts">{formatDateShort(date)}, in {language}</p>
+  <p class="mt-2">{description}</p>
+  <p class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+    <a href={url} class="button">Open<span class="sr-only"> {title}</span></a>
+    <a href={repo} class="py-2.5">Source<span class="sr-only"> of {title}</span></a>
+  </p>
+</article>

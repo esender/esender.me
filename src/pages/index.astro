@@ -20,12 +20,11 @@ const posts = (await getCollection("posts", isVisiblePost)).sort(
 const cabinObjects: ObjectId[] = ["cabin", "letterbox"];
 const latest = posts.slice(0, cabinObjects.length);
 
-const works = [
-  { title: "Component Library", facts: "Design System" },
-  { title: "CLI Dashboard", facts: "Developer Tools" },
-  { title: "Berlin Streets", facts: "Photography" },
-  { title: "Decision Engine UI", facts: "Web App" },
-];
+/** The two newest ideas stand at the workshop and at the building site. */
+const workshopObjects: ObjectId[] = ["workshop", "buildingSite"];
+const ideas = (await getCollection("ideas"))
+  .sort(sortByDateDesc)
+  .slice(0, workshopObjects.length);
 ---
 
 <Layout title="Marat Abdulin" view="world" place="city">
@@ -51,15 +50,18 @@ const works = [
     </section>
 
     <div id="card" class="panel" aria-live="polite">
-    {
-      import.meta.env.DEV && (
-        <section data-section="projects" data-place="workshop" hidden>
-          <h2>Selected Works</h2>
-          <p class="facts">Portfolio</p>
-          <CardEntries entries={works} />
-        </section>
-      )
-    }
+    <section data-section="ideas" data-place="workshop" hidden>
+      <h2>The Workshop</h2>
+      <p class="facts">My ideas, built with AI</p>
+      <CardEntries
+        entries={ideas.map(({ data }) => ({
+          title: data.title,
+          facts: `${formatDateShort(data.date)}, in ${data.language}`,
+          href: data.url,
+        }))}
+      />
+      <a href="/ideas/" class="button mt-1.5">About these ideas</a>
+    </section>
 
     {
       posts.length > 0 && (
@@ -103,6 +105,13 @@ const works = [
   </main>
 
   <Label place="city" object="tvTower" href="/about/">About</Label>
+  {
+    ideas.map(({ data }, i) => (
+      <Label place="workshop" object={workshopObjects[i]} href={data.url}>
+        {data.title}
+      </Label>
+    ))
+  }
   {
     latest.map(({ id, data }, i) => (
       <Label place="cabin" object={cabinObjects[i]} href={`/posts/${id}/`} opens={id}>

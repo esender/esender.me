@@ -31,7 +31,23 @@ const posts = defineCollection({
   }),
 });
 
+const ideas = defineCollection({
+  loader: glob({ pattern: "**/*.{yaml,yml}", base: "./src/content/ideas" }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      description: z.string(),
+      /** The language of the app itself. */
+      language: z.string(),
+      date: z.date(),
+      image: image(),
+      url: z.url(),
+      repo: z.url(),
+    }),
+});
+
 export const collections = {
   "work-experience": companies,
   posts,
+  ideas,
 };
