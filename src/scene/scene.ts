@@ -1,7 +1,7 @@
-import { isNarrow, viewOf } from "@scene/camera";
+import { isNarrow, placeOf, type View, viewOf } from "@scene/camera";
 import type { Conditions } from "@scene/conditions";
 import { type LitLayers, lightAt, lightLayers } from "@scene/light";
-import { penOn } from "@scene/pixels";
+import { contextOf, createCanvas, penOn } from "@scene/pixels";
 import { labelPoint, type ObjectId } from "@scene/places";
 import { drawFrame } from "@scene/render";
 import { SPOTS, type SpotId } from "@scene/spots";
@@ -27,6 +27,9 @@ const SEASONS_KEPT = 2;
  * the battery. A little less than 1000 / 30, as screens are never exact.
  */
 const REST_FRAME = 31;
+
+/** Most texels for one art pixel while the camera moves back. */
+const FINEST = 4;
 
 interface Callbacks {
   /** The hiker arrived at a place, left it, or the screen was resized. */
@@ -56,8 +59,11 @@ export class Scene {
   #calmKey = "";
   #settledKey = "";
 
-  /** The stage fills the screen, so labels and spots are where they belong. */
-  open = true;
+  /** The picture, one pixel for each art pixel. */
+  #picture = createCanvas(1, 1);
+  #view: View | null = null;
+  /** 0 fills the screen, 1 is the strip. */
+  #fold = 0;
   /** The spot that the visitor points at. */
   hotSpot: SpotId | null = null;
   #target = 0;
@@ -114,10 +120,55 @@ export class Scene {
 
   get #screen() {
     const { clientWidth: width, clientHeight: height } = this.#stage;
-    return { width, height };
+    return { width, height, density: devicePixelRatio };
   }
 
-  /** Where a label belongs, in CSS pixels from the corner of the canvas. */
+  /** Moves the camera back (1) or close (0). The picture stays the same. */
+  set fold(fold: number) {
+    this.#fold = fold;
+    if (!this.#view) return;
+    this.#present();
+    this.#place(this.#view);
+  }
+
+  /** Lays the canvas on the stage. */
+  #place(view: View) {
+    const root = getComputedStyle(document.documentElement);
+    const size = (name: string) =>
+      Number.parseFloat(root.getPropertyValue(name));
+    const ground = size("--strip-height") - size("--strip-soil");
+    let { x, y, zoom } = placeOf(view, this.#fold, ground);
+    if (this.#fold === 1) {
+      x = Math.round(x * devicePixelRatio) / devicePixelRatio;
+      y = Math.round(y * devicePixelRatio) / devicePixelRatio;
+    }
+    const { style } = this.#canvas;
+    style.width = `${this.#picture.width * view.scale}px`;
+    style.height = `${this.#picture.height * view.scale}px`;
+    style.transform = `translate(${x}px, ${y}px) scale(${zoom})`;
+  }
+
+  /**
+   * Shows the picture. At rest an art pixel covers whole device pixels. On the
+   * way it does not, and hard edges would ripple, so then the browser gets a
+   * larger picture that it can make smaller smoothly.
+   */
+  #present() {
+    const { width, height } = this.#picture;
+    const moving = this.#fold > 0 && this.#fold < 1;
+    const smooth = moving && this.#view !== null && this.#view.zoom < 1;
+    const size = smooth ? FINEST : 1;
+    const canvas = this.#canvas;
+    if (canvas.width !== width * size || canvas.height !== height * size) {
+      canvas.width = width * size;
+      canvas.height = height * size;
+    }
+    canvas.toggleAttribute("data-smooth", smooth);
+    this.#ctx.imageSmoothingEnabled = false;
+    this.#ctx.drawImage(this.#picture, 0, 0, canvas.width, canvas.height);
+  }
+
+  /** Where a label belongs, in CSS pixels from the corner of the open stage. */
   labelPosition(id: ObjectId) {
     const { x, y } = labelPoint(id);
     return {
@@ -126,7 +177,7 @@ export class Scene {
     };
   }
 
-  /** The box of a spot, in CSS pixels from the corner of the canvas. */
+  /** The box of a spot, in CSS pixels from the corner of the open stage. */
   spotBox(id: SpotId) {
     const { x, y, w, h } = SPOTS[id];
     const scale = this.#scale;
@@ -207,31 +258,30 @@ export class Scene {
     return distance < 0 ? -1 : 1;
   }
 
-  /** Fits the small canvas to the stage. Returns its size in art pixels. */
-  #resize(scale: number): [number, number] {
+  /** Fits the picture to the stage. Returns its size in art pixels. */
+  #resize(view: View): [number, number] {
     const { width, height } = this.#screen;
-    const w = Math.max(1, Math.ceil(width / scale));
+    const { scale, left, right } = view;
+    const w = Math.max(1, Math.ceil(width / scale)) + left + right;
     const h = Math.max(1, Math.ceil(height / scale));
-    const { style } = this.#canvas;
-    if (this.#canvas.width !== w || this.#canvas.height !== h) {
-      this.#canvas.width = w;
-      this.#canvas.height = h;
+    if (this.#picture.width !== w || this.#picture.height !== h) {
+      this.#picture = createCanvas(w, h);
       this.#calmKey = "";
     }
-    style.width = `${w * scale}px`;
-    style.height = `${h * scale}px`;
     this.#scale = scale;
+    this.#view = view;
+    this.#place(view);
     return [w, h];
   }
 
   #draw(layers: Layers, season: Season, time: number, seconds: number) {
     const { hour, rain } = this.#conditions;
     const view = viewOf(this.#screen);
-    const [w, h] = this.#resize(view.scale);
+    const [w, h] = this.#resize(view);
     const walking = this.#walk(seconds);
 
     const hikerX = this.#position * GAP;
-    this.#cameraX = Math.round(hikerX - Math.round(view.hiker / view.scale));
+    this.#cameraX = Math.round(hikerX - view.hiker / view.scale);
     this.#ground = Math.round(view.ground / view.scale);
 
     const tenMinutes = Math.round(hour * 6);
@@ -245,13 +295,15 @@ export class Scene {
     // With reduced motion nothing moves, so most frames would be the same.
     const calm = this.#calm.matches;
     // Only in front of the visitor: not in the strip and not on the way.
-    const spots = this.open && this.#position === 0 && this.#target === 0;
+    const spots =
+      this.#fold === 0 && this.#position === 0 && this.#target === 0;
     const calmKey = [litKey, this.#cameraX, spots, this.hotSpot].join();
     if (!calm || calmKey !== this.#calmKey) {
       this.#calmKey = calmKey;
+      const ctx = contextOf(this.#picture);
       drawFrame({
-        ctx: this.#ctx,
-        pen: penOn(this.#ctx),
+        ctx,
+        pen: penOn(ctx),
         w,
         h,
         time: calm ? 0 : time,
@@ -262,18 +314,21 @@ export class Scene {
         layers,
         lit: this.#lit,
         narrow: isNarrow(this.#screen.width),
-        cameraX: this.#cameraX,
+        left: view.left,
+        openWidth: w - view.left - view.right,
+        cameraX: this.#cameraX - view.left,
         ground: this.#ground,
         hikerX,
         walking,
         spots,
         hotSpot: this.hotSpot,
       });
+      this.#present();
     }
 
     // Labels may appear just before the last, slow steps are done.
     const arrived = Math.abs(this.#target - this.#position) < 0.06;
-    const place = arrived && this.open ? PLACES[this.#target] : null;
+    const place = arrived && this.#fold === 0 ? PLACES[this.#target] : null;
     const settledKey = [walking ? time : "", place, w, h].join();
     if (settledKey !== this.#settledKey) {
       this.#settledKey = settledKey;

@@ -34,7 +34,7 @@ const low = matchMedia("(height < 600px)");
 
 const fold = setUpFold((value) => {
   const open = value === 0;
-  if (scene) scene.open = open;
+  if (scene) scene.fold = value;
   if (open || settledAt === null) return;
   // The scene tells when the stage is open again.
   settledAt = null;
@@ -44,8 +44,6 @@ const fold = setUpFold((value) => {
 
 /** About is below the world, on Home only. */
 const below = () => document.querySelector<HTMLElement>("#below");
-/** Marks About in the nav; Home when it is out of view. */
-let atAbout = false;
 
 /** How far to scroll until the stage is the strip and About is below it. */
 function foldDistance() {
@@ -68,12 +66,7 @@ function onScroll() {
   const beyond = away ? Math.max(0, scrollY - foldDistance()) : 0;
   stage?.style.setProperty("--away", `${beyond}px`);
   if (!inWorld()) return;
-  const now = foldHere();
-  fold.follow(now);
-  if (now > 0.5 === atAbout || below()?.hidden) return;
-  atAbout = now > 0.5;
-  markLink(atAbout ? "about" : "home");
-  history.replaceState(history.state, "", atAbout ? "/#about" : "/");
+  fold.follow(foldHere());
 }
 
 function scrollToAbout(open: boolean, jump = false) {
@@ -100,7 +93,6 @@ function openSection(name: string, jump = false) {
   for (const s of sections()) s.hidden = s !== section;
   const page = below();
   if (page) page.hidden = name !== "home";
-  atAbout = false;
   markLink(name, jump ? "page" : "true");
   scene?.show(placeOf(section), jump);
   placeLabels();
@@ -223,8 +215,11 @@ function syncPage(jump: boolean) {
     openSection(name === "about" ? "home" : name || "home", jump);
     // An unknown address, such as an old anchor, still shows the start.
     if (!currentSection()) openSection("home", jump);
-    // After a reload the visitor may already be further down.
-    if (name === "about" && foldHere() < 1) scrollToAbout(true, true);
+    if (name === "about") {
+      scrollToAbout(true, true);
+      // Only a way in: a reload keeps the place where the visitor is.
+      history.replaceState(history.state, "", "/");
+    }
   }
   fold.moveTo(foldHere(), jump);
   onScroll();

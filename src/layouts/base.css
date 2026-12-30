@@ -30,39 +30,33 @@
   }
 }
 
-/* The strip on reading pages, and the soil below the hiker that it cuts off. On high
-   screens the scene has larger pixels (the steps are those of `worldScale` in
-   camera.ts), so both grow. camera.test.ts checks that the hiker fits. */
+/* The strip on reading pages, and the part of it below the average ground. In a very
+   wide window the camera cannot step back as far (`stripScale` in camera.ts), so the
+   hiker needs more room. camera.test.ts checks that they fit. */
 :root {
-  --strip-height: 270px;
-  --soil: 76px;
+  --strip-height: 160px;
+  --strip-soil: 44px;
 }
 
+/* The nav covers the upper part. */
 @media (width < 700px) {
   :root {
-    --strip-height: 210px;
-    --soil: 168px;
+    --strip-height: 172px;
+    --strip-soil: 28px;
   }
 }
 
-@media (width >= 700px) and (height >= 1075px) {
+@media (width > 2440px) {
   :root {
-    --strip-height: 360px;
-    --soil: 114px;
+    --strip-height: 240px;
+    --strip-soil: 70px;
   }
 }
 
-@media (width >= 700px) and (height >= 1505px) {
+@media (width > 3660px) {
   :root {
-    --strip-height: 480px;
-    --soil: 152px;
-  }
-}
-
-@media (width >= 700px) and (height >= 1935px) {
-  :root {
-    --strip-height: 600px;
-    --soil: 190px;
+    --strip-height: 320px;
+    --strip-soil: 90px;
   }
 }
 

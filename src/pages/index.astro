@@ -111,7 +111,9 @@ const ideas = (await getCollection("ideas"))
     </div>
   </main>
 
-  <Label place="city" object="tvTower" href="/#about">About</Label>
+  <Label place="city" object="tvTower" href="/#about">
+    About <span aria-hidden="true">↓</span>
+  </Label>
   {
     ideas.map(({ data }, i) => (
       <Label place="workshop" object={workshopObjects[i]} href={data.url}>

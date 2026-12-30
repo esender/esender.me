@@ -1,6 +1,6 @@
 /**
  * How far the stage has moved up: 0 fills the screen, 1 leaves the strip.
- * Only CSS moves it (`Stage.astro`), so the picture itself never changes.
+ * CSS cuts the stage off (`Stage.astro`), and the scene moves its canvas.
  */
 
 /** Milliseconds in which the stage folds into the strip, or opens again. */

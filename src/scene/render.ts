@@ -1,6 +1,7 @@
 import { halo, type Light, type LitLayers, relight } from "@scene/light";
 import { SEASON_PALETTE, SOIL } from "@scene/palettes";
 import {
+  type Context,
   clamp,
   contextOf,
   createCanvas,
@@ -31,7 +32,7 @@ import { moonImage, sunImage } from "./sprites/sky";
 
 /** One frame. All sizes are in art pixels, `time` in milliseconds. */
 export interface Frame {
-  ctx: CanvasRenderingContext2D;
+  ctx: Context;
   pen: Pen;
   w: number;
   h: number;
@@ -43,7 +44,10 @@ export interface Frame {
   layers: Layers;
   lit: LitLayers;
   narrow: boolean;
-  /** World x of the left edge of the screen. */
+  /** The open stage shows this part; the strip shows all of the picture. */
+  left: number;
+  openWidth: number;
+  /** World x of the left edge of the picture. */
   cameraX: number;
   /** Screen y of the average ground. */
   ground: number;
@@ -101,14 +105,14 @@ function fillSky({ ctx, pen, w, h, lit: { sky }, ground }: Frame) {
 
 function drawSky(frame: Frame) {
   const { ctx, w, time, season, hour, rain, light, lit } = frame;
-  const { ground, narrow, cameraX } = frame;
+  const { ground, narrow, cameraX, left, openWidth } = frame;
   fillSky(frame);
   if (!rain) {
     if (light.night > 0.2) drawStars(frame);
     if (light.sun > -0.2) {
       const { sunrise, sunset } = SUN[season];
       const progress = clamp((hour - sunrise) / (sunset - sunrise));
-      const x = Math.round(w * (0.3 + progress * 0.66));
+      const x = Math.round(left + openWidth * (0.3 + progress * 0.66));
       const y = sunY(frame);
       ctx.globalCompositeOperation = "lighter";
       ctx.globalAlpha = 0.35 + light.golden * 0.5;
@@ -121,7 +125,7 @@ function drawSky(frame: Frame) {
     }
     if (light.sun < 0) {
       const progress = nightProgress(season, hour);
-      const x = Math.round(w * (0.36 + progress * 0.56));
+      const x = Math.round(left + openWidth * (0.36 + progress * 0.56));
       const height = 0.62 - Math.sin(Math.PI * progress) * 0.42;
       const y = Math.round(ground * height);
       ctx.globalCompositeOperation = "lighter";
@@ -176,9 +180,10 @@ function drawMain(frame: Frame) {
 /** Leans the silhouette of the strip over the ground, away from the sun. */
 function drawShadows(frame: Frame) {
   const { ctx, w, season, hour, light, layers, cameraX, ground } = frame;
+  const { left, openWidth } = frame;
   const { sunrise, sunset } = SUN[season];
   const progress = clamp((hour - sunrise) / (sunset - sunrise));
-  const sunX = Math.round(w * (0.3 + progress * 0.66));
+  const sunX = Math.round(left + openWidth * (0.3 + progress * 0.66));
   const side = clamp(((frame.hikerX - cameraX - sunX) / w) * 5, -2.4, 2.4);
   const lean = side * (1.25 - light.sun) * 0.6;
   const foot = SILHOUETTE_HEIGHT - 4;
@@ -192,8 +197,8 @@ function drawShadows(frame: Frame) {
   ctx.clip();
   ctx.globalAlpha = 0.42 * clamp(light.sun / 0.1);
   ctx.imageSmoothingEnabled = false;
-  const left = STRIP_LEFT - cameraX + lean * foot;
-  ctx.setTransform(1, 0, -lean, -0.12, left, ground + 1 + 0.12 * foot);
+  const from = STRIP_LEFT - cameraX + lean * foot;
+  ctx.setTransform(1, 0, -lean, -0.12, from, ground + 1 + 0.12 * foot);
   ctx.drawImage(layers.silhouette, 0, 0);
   ctx.restore();
 }

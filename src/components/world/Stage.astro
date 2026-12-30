@@ -21,23 +21,26 @@
     background: var(--color-sky);
     /* Sideways swipes walk through the world; down is the way to About. */
     touch-action: pan-y pinch-zoom;
-    /* The stage moves up behind the top of the window until its lower end is
-       the strip, and loses most of the soil below the hiker. */
+    /* The stage is cut off from below until the strip is left. Inside it, the
+       scene moves the canvas up and the camera back. */
     --fold: 0;
-    transform: translateY(
-      calc(
-        var(--fold) * (var(--strip-height) + var(--soil) - 100svh) -
-          var(--away, 0px)
-      )
+    transform: translateY(calc(-1 * var(--away, 0px)));
+    clip-path: inset(
+      0 0 calc(var(--fold) * (100svh - var(--strip-height))) 0
     );
-    clip-path: inset(0 0 calc(var(--fold) * var(--soil)) 0);
   }
 
   #stage canvas {
     display: block;
+    max-width: none;
+    transform-origin: 0 0;
     image-rendering: pixelated;
     opacity: 0;
     transition: opacity 0.6s;
+  }
+
+  #stage canvas[data-smooth] {
+    image-rendering: auto;
   }
 
   #stage[data-ready] canvas {

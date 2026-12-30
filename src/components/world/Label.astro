@@ -21,7 +21,8 @@ const { place, object, href, opens } = Astro.props;
 <style>
   .label {
     position: fixed;
-    z-index: 5;
+    /* Above the box of the heading, which is wider than its text. */
+    z-index: 13;
     top: 0;
     left: 0;
     padding: 6px 9px;
@@ -30,6 +31,11 @@ const { place, object, href, opens } = Astro.props;
     line-height: 1.15;
     text-decoration: none;
     white-space: nowrap;
+  }
+
+  /* What a thing says is more important. */
+  :global(body:has(.bubble:not([hidden]))) .label {
+    z-index: 5;
   }
 
   .label[hidden] {

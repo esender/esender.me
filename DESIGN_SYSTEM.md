@@ -51,13 +51,15 @@ Labels are written in normal case, without extra letter spacing.
 ## Layout
 
 - Pages are at most 1020px wide, reading columns at most 680px.
-- The strip (`--strip-height`) is 270px high, or 210px below 700px. On screens from
-  1075px high it grows with the pixels of the scene. On a page it scrolls away.
-- The stage becomes the strip by moving up. Its picture and its scale never change: a
-  scale between two whole numbers makes the pixels ripple. Between two pages this takes
-  0.7s; with reduced motion it jumps.
-- About is the lower part of Home. Scrolling down moves the stage up until it is the
-  strip, which then stays at the top. In windows below 600px high it scrolls away.
+- The strip (`--strip-height`) is 160px high, or 172px below 700px, where the nav covers
+  its upper part. In windows wider than 2440px it is 240px, and 320px above 3660px. The
+  hiker always fits.
+- The stage becomes the strip by being cut off from below, while the camera steps back to
+  about 1.5 CSS pixels for an art pixel. Between two pages this takes 0.7s; with reduced
+  motion it jumps.
+- About is the lower part of Home and not in the nav. Scrolling down turns the stage into
+  the strip, which then stays at the top. In windows below 600px high it scrolls away. On
+  a page the strip always scrolls away.
 - Sideways gestures and the arrow keys walk between the sections; up and down scrolls.
 - Sections are `section` (4.5rem) apart.
 - Home has no card: its text stands in the sky, white with a hard `on-ink` edge, and in
@@ -78,8 +80,9 @@ Focus is a 3px blue outline. Controls are at least 44×44px on phones.
 
 ## Scene
 
-- One art pixel is a whole number of CSS pixels, at least 2, and the same on every page.
-  Drawings never land between two art pixels.
+- At rest an art pixel covers whole device pixels: at least 2 CSS pixels in the world, and
+  about 1.5 in the strip. While the camera moves the picture is made smaller smoothly,
+  as hard edges would ripple. Drawings never land between two art pixels.
 - Colors come from short ramps with 4×4 dithering. Light halos are the only smooth
   gradients.
 - The colors in `WARM` switch on at dusk. Keep them for windows and lamps.

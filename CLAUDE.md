@@ -93,7 +93,7 @@ import { setUpControls } from "@scripts/controls";
 - Never draw the canvas onto itself row by row; reflections read from `mirrorOf` in `render.ts`
 - `clock.ts`, `sun.ts` and `camera.ts` are pure and tested. Their tests run in plain Node, so they must not import through path aliases at run time
 - `sprites/` holds the drawings, `places.ts` the two objects of each place, `spots.ts` the things on Home that can be clicked
-- `src/scripts/fold.ts` holds how far the stage has moved up (`--fold`, 0 to 1); CSS in `Stage.astro` moves it. Never change the scale of the canvas on the way
+- `src/scripts/fold.ts` holds how far the stage is folded (`--fold`, 0 to 1): scrolling sets it on Home, a timer between pages. CSS in `Stage.astro` cuts the stage off, `scene.ts` moves the canvas (`placeOf` in `camera.ts`). At rest the pixels are hard, on the way they must be smooth or they ripple
 - `src/scripts/world.ts` connects the page to the scene. `#stage` and `#controls` persist between pages (`ClientRouter`), everything else is looked up again. `src/scripts/spots.ts` opens the bubbles on Home
 - Every page passes `place` to `Layout`, which decides where the hiker stands
 - Everything must also work without the scene: no JavaScript, no `OffscreenCanvas`, reduced motion
