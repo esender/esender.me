@@ -58,7 +58,7 @@ export function mountains(
 
 /** The mountains on the horizon, fading into the sky at the bottom. */
 export function farMountains(season: Season) {
-  const canvas = mountains(1300, 260, 210, season, 11);
+  const canvas = mountains(1600, 260, 210, season, 11);
   const ctx = contextOf(canvas);
   const sky = DAY_SKY[season];
   ctx.globalCompositeOperation = "source-atop";

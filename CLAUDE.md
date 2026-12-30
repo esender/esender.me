@@ -80,8 +80,8 @@ import { setUpControls } from "@scripts/controls";
 
 ### Scene (`src/scene/`)
 
-- `bake.ts` paints the layers of a season in `bake.worker.ts`; `light.ts` colours them for the hour; `render.ts` draws one frame; `scene.ts` runs the loop and the walk
-- `clock.ts` and `sun.ts` are pure and tested. Their tests run in plain Node, so they must not import through path aliases at run time
+- `bake.ts` paints the layers of a season in `bake.worker.ts`; `light.ts` colours them for the hour; `render.ts` draws one frame; `scene.ts` runs the loop and the walk; `camera.ts` decides how large the world is and where it lies, also between two pages
+- `clock.ts`, `sun.ts` and `camera.ts` are pure and tested. Their tests run in plain Node, so they must not import through path aliases at run time
 - `sprites/` holds the drawings, `places.ts` the two objects of each place, `spots.ts` the things on Home that can be clicked
 - `src/scripts/world.ts` connects the page to the scene. `#stage` and `#controls` persist between pages (`ClientRouter`), everything else is looked up again. `src/scripts/spots.ts` opens the bubbles on Home
 - Every page passes `place` to `Layout`, which decides where the hiker stands

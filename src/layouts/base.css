@@ -31,7 +31,7 @@
 }
 
 /* The strip on reading pages. On high screens the scene has larger pixels
-   (the steps are those of `#resize` in scene.ts), so the hiker needs more room. */
+   (the steps are those of `worldScale` in camera.ts), so the hiker needs more room. */
 :root {
   --strip-height: 270px;
 }

@@ -53,8 +53,8 @@ Labels are written in normal case, without extra letter spacing.
 - Pages are at most 1020px wide, reading columns at most 680px.
 - The strip (`--strip-height`) is 270px high, or 210px below 700px. On screens from
   1075px high it grows with the pixels of the scene. It scrolls away with the page.
-- Between the world and a page the stage folds and opens in 0.7s; the hiker stays in
-  sight. With reduced motion it jumps.
+- Between the world and a page the stage folds and opens in 0.7s. The camera steps back
+  to 75% on a page and comes closer again in the world; nothing is ever stretched. With reduced motion it jumps.
 - Sections are `section` (4.5rem) apart.
 - Home has no card: its text stands in the sky, white with a hard `on-ink` edge, and in
   the bubbles of the things in the city.
@@ -74,7 +74,9 @@ Focus is a 3px blue outline. Controls are at least 44×44px on phones.
 
 ## Scene
 
-- One art pixel is at least 2 CSS pixels; drawings never land between two.
+- One art pixel is at least 2 CSS pixels in the world and 1.5 in the strip, and at rest
+  it covers whole device pixels. Screens where the smaller size does not fit keep the
+  size of the world. Drawings never land between two art pixels.
 - Colors come from short ramps with 4×4 dithering. Light halos are the only smooth
   gradients.
 - The colors in `WARM` switch on at dusk. Keep them for windows and lamps.

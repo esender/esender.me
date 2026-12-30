@@ -1,8 +1,7 @@
 import { DAWN_SKY, DAY_SKY, DUSK_SKY, NIGHT_SKY } from "@scene/palettes";
 import { clamp, contextOf, createCanvas, memo, mix } from "@scene/pixels";
 import { elevation, SUN } from "@scene/sun";
-import type { Layers, Season } from "@scene/types";
-import { skyImage } from "./sprites/landscape";
+import type { Layers, Ramp, Season } from "@scene/types";
 import { CLOUD_COUNT, cloud } from "./sprites/sky";
 
 export interface Light {
@@ -46,9 +45,8 @@ export function lightAt(season: Season, hour: number, rain: boolean): Light {
 
 /** The layers of a season in the colour of the hour. */
 export interface LitLayers {
-  sky: OffscreenCanvas;
-  /** The colour below the sky image. */
-  horizon: string;
+  /** The colours of the sky, from the top to the horizon. */
+  sky: Ramp;
   /** The colour of the light itself. */
   color: string;
   main: OffscreenCanvas;
@@ -75,9 +73,7 @@ export function lightLayers(
   layers: Layers,
   season: Season,
   { sun, day, night, morning }: Light,
-  rain: boolean,
-  skyWidth: number,
-  skyHeight: number
+  rain: boolean
 ): LitLayers {
   const dark = sun < 0;
   const twilight = morning ? DAWN_SKY : DUSK_SKY;
@@ -98,8 +94,7 @@ export function lightLayers(
   if (rain) cloudColor = mix(color, "#8c94a6", 0.6);
 
   return {
-    sky: skyImage(skyWidth, skyHeight, sky),
-    horizon: sky[4],
+    sky,
     color,
     main: relight(layers.main, color),
     far: relight(layers.far, mix(color, sky[2], 0.35)),

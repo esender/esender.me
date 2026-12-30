@@ -50,4 +50,4 @@ out more by clicking on them.
 
 ## Not now
 
-The scene stretches between Home and a page. The idea to zoom instead is in `TODO.md`.
+The scene stretched between Home and a page. Solved later with a zoom, see `TODO.md`.

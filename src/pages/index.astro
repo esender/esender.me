@@ -139,7 +139,8 @@ const works = [
   /* The text stands in the sky. The hard edge keeps it readable at any hour. */
   #hello {
     position: fixed;
-    z-index: 6;
+    /* Above the stage, also while it folds. */
+    z-index: 12;
     top: 104px;
     left: 40px;
     max-width: min(12.5em, 100vw - 80px);

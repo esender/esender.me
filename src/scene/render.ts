@@ -24,9 +24,10 @@ import {
   STRIP_LEFT,
   toStrip,
 } from "@scene/terrain";
-import type { Layers, Season } from "@scene/types";
+import type { Layers, Ramp, Season } from "@scene/types";
 import { drawFalling, drawFireflies, drawRain } from "@scene/weather";
 import { HIKER_BOX, hiker } from "./sprites/hiker";
+import { skyImage } from "./sprites/landscape";
 import { moonImage, sunImage } from "./sprites/sky";
 
 /** One frame. All sizes are in art pixels, `time` in milliseconds. */
@@ -45,6 +46,8 @@ export interface Frame {
   /** 0 fills the screen, 1 is the low strip on top of reading pages. */
   fold: number;
   narrow: boolean;
+  /** 1 in the world; smaller when the camera has stepped back. */
+  zoom: number;
   /** World x of the left edge of the screen. */
   cameraX: number;
   /** Screen y of the average ground. */
@@ -57,10 +60,6 @@ export interface Frame {
   /** The one under the mouse, focused or open. */
   hotSpot: SpotId | null;
 }
-
-/** Height of the sky image above a ground at this screen y. */
-export const skyHeight = (ground: number) =>
-  Math.max(60, Math.round(ground * 0.88));
 
 /** Screen y of the ground at a world x. */
 const groundY = ({ ground }: Frame, x: number) =>
@@ -89,12 +88,31 @@ export function drawFrame(frame: Frame) {
 let sunSprite: OffscreenCanvas | undefined;
 let moonSprite: OffscreenCanvas | undefined;
 
+/** The dithering repeats after four pixels, so a narrow piece is enough. */
+const SKY_TILE = 4;
+let skyTile: { sky: Ramp; image: OffscreenCanvas } | undefined;
+
+/** Fills the sky from the top to the horizon; cheap at any new height. */
+function fillSky({ ctx, pen, w, h, lit: { sky }, ground }: Frame) {
+  const height = Math.max(60, Math.round(ground * 0.88));
+  if (skyTile?.sky !== sky || skyTile.image.height !== height) {
+    skyTile = { sky, image: skyImage(SKY_TILE, height, sky) };
+  }
+  pen(sky[4], 0, 0, w, h);
+  const pattern = ctx.createPattern(skyTile.image, "repeat");
+  if (!pattern) return;
+  ctx.fillStyle = pattern;
+  ctx.fillRect(0, 0, w, height);
+}
+
+/**
+ * The sky is so far away that a camera step does not move it sideways: what
+ * was at this part of the width stays there, only smaller.
+ */
 function drawSky(frame: Frame) {
-  const { ctx, pen, w, h, time, season, hour, rain, light, lit } = frame;
-  const { ground, narrow, fold, cameraX } = frame;
-  pen(lit.horizon, 0, 0, w, h);
-  // While the stage folds, the sky image of the old size is stretched.
-  ctx.drawImage(lit.sky, 0, 0, w, skyHeight(ground));
+  const { ctx, w, time, season, hour, rain, light, lit } = frame;
+  const { ground, narrow, fold, zoom, cameraX } = frame;
+  fillSky(frame);
   if (!rain) {
     if (light.night > 0.2) drawStars(frame);
     if (light.sun > -0.2) {
@@ -127,26 +145,29 @@ function drawSky(frame: Frame) {
     }
   }
 
-  const span = w + 260;
+  const span = w * zoom + 260;
   for (let i = 0; i < (rain ? 9 : 5); i++) {
     const drift = i * (rain ? 120 : 230) + time / 260 - cameraX * 0.05;
-    const x = (((drift % span) + span) % span) - 130;
+    const centre = (((drift % span) + span) % span) - 65;
     const y =
       Math.round(lerp(30, 10, fold)) + ((i * 43) % (narrow ? 150 : 110));
-    ctx.drawImage(lit.clouds[i % lit.clouds.length], Math.round(x), y);
+    const cloud = lit.clouds[i % lit.clouds.length];
+    ctx.drawImage(cloud, Math.round(centre / zoom) - 65, y);
   }
 }
 
 const sunY = ({ ground, light }: Frame) =>
   Math.round(ground * 0.74 - Math.max(-0.2, light.sun) * ground * 0.62);
 
-function drawStars({ pen, w, time, light, ground }: Frame) {
-  for (let i = 0; i < 130; i++) {
-    if (hash(i, 5) >= light.night) continue;
+/** Stars stand still; the rising ground hides the lower ones. */
+function drawStars({ pen, w, time, light, ground, zoom }: Frame) {
+  for (let i = 0; i < 170; i++) {
+    const y = (hash(i, 2) * 330) / zoom;
+    if (hash(i, 5) >= light.night || y > ground * 0.62) continue;
     const twinkle = Math.sin(time / 700 + i * 2.1) > 0.75;
     const color = twinkle ? "#ffffff" : i % 5 ? "#8f9cd0" : "#dfe5ff";
     const size = i % 23 === 0 ? 2 : 1;
-    pen(color, hash(i, 1) * w, hash(i, 2) * ground * 0.62, size);
+    pen(color, hash(i, 1) * w, y, size);
   }
 }
 

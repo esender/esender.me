@@ -1,15 +1,20 @@
+import {
+  between,
+  isNarrow,
+  type View,
+  viewOf,
+  worldScale,
+} from "@scene/camera";
 import type { Conditions } from "@scene/conditions";
 import { type LitLayers, lightAt, lightLayers } from "@scene/light";
 import { clamp, lerp, penOn } from "@scene/pixels";
 import { labelPoint, type ObjectId } from "@scene/places";
-import { drawFrame, skyHeight } from "@scene/render";
+import { drawFrame } from "@scene/render";
 import { SPOTS, type SpotId } from "@scene/spots";
 import { drawStill } from "@scene/still";
 import { BASE, GAP } from "@scene/terrain";
 import { type Layers, PLACES, type PlaceId, type Season } from "@scene/types";
 
-/** Below this width the world is drawn for a phone. */
-const NARROW = 700;
 /** Walking speed in places per second. */
 const WALK_SPEED = 0.66;
 /** The longest walk, in seconds: long ways are walked faster. */
@@ -49,7 +54,9 @@ export class Scene {
 
   /** 0 fills the screen, 1 is the strip; between them the stage is folding. */
   #fold = 0;
-  #folding: { from: number; height: number; elapsed: number } | null = null;
+  #folding: { from: View; fold: number; elapsed: number } | null = null;
+  /** The view in the last frame. */
+  #view: View | null = null;
   #strip = false;
   /** The spot that the visitor points at. */
   hotSpot: SpotId | null = null;
@@ -109,18 +116,17 @@ export class Scene {
 
   /**
    * Folds the stage into the strip or opens it. The page has already changed
-   * its CSS height, so start from the height that is still on screen.
+   * its CSS height, so start from the view that is still on screen.
    */
   #setStrip(strip: boolean, jump: boolean) {
-    if (jump) {
+    if (jump || !this.#view) {
       this.#strip = strip;
       this.#endFold();
     } else if (strip !== this.#strip) {
       this.#strip = strip;
-      const height = this.#canvas.height * this.#scale;
-      this.#folding = { from: this.#fold, height, elapsed: 0 };
+      this.#folding = { from: this.#view, fold: this.#fold, elapsed: 0 };
       this.#stage.dataset.folding = "";
-      this.#stage.style.height = `${height}px`;
+      this.#stage.style.height = `${this.#view.height}px`;
     }
   }
 
@@ -131,21 +137,34 @@ export class Scene {
     this.#stage.style.height = "";
   }
 
-  #advanceFold(seconds: number) {
-    if (!this.#folding) return;
+  /** The view of this frame; while the stage folds, it is on its way. */
+  #nextView(seconds: number): View {
+    const stage = this.#stage;
+    // The page decides about the final height; it may change on the way.
+    stage.style.height = "";
+    const target = viewOf(this.#screen, this.#strip);
+    if (!this.#folding) return target;
     this.#folding.elapsed += seconds;
     const progress = clamp(this.#folding.elapsed / FOLD_TIME);
     if (progress === 1) {
       this.#endFold();
-      return;
+      return target;
     }
     const eased = progress * progress * (3 - 2 * progress);
-    const { style } = this.#stage;
-    // The page decides about the final height; it may change on the way.
-    style.height = "";
-    const height = lerp(this.#folding.height, this.#stage.clientHeight, eased);
-    style.height = `${height}px`;
-    this.#fold = lerp(this.#folding.from, this.#strip ? 1 : 0, eased);
+    const view = between(this.#folding.from, target, eased);
+    stage.style.height = `${view.height}px`;
+    this.#fold = lerp(this.#folding.fold, this.#strip ? 1 : 0, eased);
+    return view;
+  }
+
+  get #screen() {
+    const { clientWidth: width, clientHeight: height } = this.#stage;
+    return {
+      width,
+      height,
+      windowHeight: innerHeight,
+      density: devicePixelRatio,
+    };
   }
 
   /** Where a label belongs, in CSS pixels from the corner of the canvas. */
@@ -233,42 +252,40 @@ export class Scene {
   }
 
   /** Fits the small canvas to the stage. Returns its size in art pixels. */
-  #resize(narrow: boolean): [number, number] {
-    const stage = this.#stage;
-    this.#scale = narrow ? 2 : clamp(Math.round(innerHeight / 430), 2, 5);
-    const w = Math.max(1, Math.ceil(stage.clientWidth / this.#scale));
-    const h = Math.max(1, Math.ceil(stage.clientHeight / this.#scale));
+  #resize({ height, scale }: View): [number, number] {
+    const w = Math.max(1, Math.ceil(this.#stage.clientWidth / scale));
+    const h = Math.max(1, Math.ceil(height / scale));
+    const { style } = this.#canvas;
     if (this.#canvas.width !== w || this.#canvas.height !== h) {
       this.#canvas.width = w;
       this.#canvas.height = h;
-      this.#canvas.style.width = `${w * this.#scale}px`;
-      this.#canvas.style.height = `${h * this.#scale}px`;
       this.#calmKey = "";
     }
+    style.width = `${w * scale}px`;
+    style.height = `${h * scale}px`;
+    this.#scale = scale;
     return [w, h];
   }
 
   #draw(layers: Layers, season: Season, time: number, seconds: number) {
     const { hour, rain } = this.#conditions;
-    this.#advanceFold(seconds);
+    const view = this.#nextView(seconds);
+    this.#view = view;
     const fold = this.#fold;
-    const narrow = innerWidth < NARROW;
-    const [w, h] = this.#resize(narrow);
+    const [w, h] = this.#resize(view);
     const walking = this.#walk(seconds);
 
     const hikerX = this.#position * GAP;
-    const hikerAt = Math.round(w * lerp(narrow ? 0.5 : 0.62, 0.5, fold));
-    this.#cameraX = Math.round(hikerX - hikerAt);
-    this.#ground = h - Math.round(lerp(narrow ? 104 : 72, 34, fold));
+    this.#cameraX = Math.round(hikerX - Math.round(view.hiker / view.scale));
+    this.#ground = Math.round(view.ground / view.scale);
 
     const tenMinutes = Math.round(hour * 6);
-    const litKey = [tenMinutes, season, rain, w, h, this.#ground].join();
+    const litKey = [tenMinutes, season, rain].join();
     const light = lightAt(season, hour, rain);
-    // Relighting is slow: a folding stage keeps the picture it has.
+    // Relighting is slow, so never in the middle of a movement.
     if (!this.#lit || (litKey !== this.#litKey && !this.#folding)) {
       this.#litKey = litKey;
-      const height = skyHeight(this.#ground);
-      this.#lit = lightLayers(layers, season, light, rain, w, height);
+      this.#lit = lightLayers(layers, season, light, rain);
     }
 
     // With reduced motion nothing moves, so most frames would be the same.
@@ -291,7 +308,8 @@ export class Scene {
         layers,
         lit: this.#lit,
         fold,
-        narrow,
+        narrow: isNarrow(this.#screen.width),
+        zoom: view.scale / worldScale(this.#screen),
         cameraX: this.#cameraX,
         ground: this.#ground,
         hikerX,
