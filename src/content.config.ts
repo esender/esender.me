@@ -36,9 +36,8 @@ const ideas = defineCollection({
   schema: ({ image }) =>
     z.object({
       title: z.string(),
+      /** Why it exists. */
       description: z.string(),
-      /** The language of the app itself. */
-      language: z.string(),
       date: z.date(),
       image: image(),
       url: z.url(),

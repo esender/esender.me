@@ -9,16 +9,12 @@ const ideas = (await getCollection("ideas")).sort(sortByDateDesc);
 
 <Layout
   title="Ideas"
-  description="Small ideas of Marat Abdulin, built with AI."
+  description="Small things Marat Abdulin wanted to exist, and now they do."
   place="workshop"
 >
   <a href="/#ideas" class="text-[17px]">Back to the world</a>
   <h1 class="mt-3.5 mb-3">Small things I wanted to exist</h1>
-  <p class="facts">My ideas, built with AI</p>
-  <p class="mt-5 max-w-[680px] text-[18.5px] leading-[1.65] min-[700px]:text-[20px]">
-    I come up with these and decide what they should do. AI writes the code, so
-    take them as ideas that work, not as samples of my engineering.
-  </p>
+  <p class="facts">And now they do</p>
   <ul class="mt-11 grid gap-x-10 gap-y-14 min-[700px]:grid-cols-2">
     {ideas.map((idea) => <li><IdeaCard idea={idea} /></li>)}
   </ul>

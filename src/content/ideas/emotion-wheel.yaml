@@ -1,8 +1,6 @@
 title: Emotion wheel
 description: >-
-  Helps to find the right word for a feeling. It goes from the big ones in the centre
-  to 137 shades, and explains how each differs from similar ones.
-language: Russian
+  I couldn't find a good emotion wheel in Russian, so I made one.
 date: 2026-12-30
 image: ./emotion-wheel.png
 url: https://feelings.marat.dev/

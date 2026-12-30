@@ -52,11 +52,11 @@ const ideas = (await getCollection("ideas"))
     <div id="card" class="panel" aria-live="polite">
     <section data-section="ideas" data-place="workshop" hidden>
       <h2>The Workshop</h2>
-      <p class="facts">My ideas, built with AI</p>
+      <p class="facts">Small things I wanted to exist</p>
       <CardEntries
         entries={ideas.map(({ data }) => ({
           title: data.title,
-          facts: `${formatDateShort(data.date)}, in ${data.language}`,
+          facts: formatDateShort(data.date),
           href: data.url,
         }))}
       />

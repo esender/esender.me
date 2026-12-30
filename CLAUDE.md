@@ -49,10 +49,10 @@ The site uses Astro Content Collections with Zod schemas for type-safe content:
   - Stored as YAML files (`.yaml` or `.yml`)
   - Sorted by `order` field (descending)
 
-- **`ideas`** (`src/content/ideas/`): Small apps that Marat came up with and AI built
-  - Schema: `title`, `description`, `language` (of the app), `date`, `image` (screenshot next to the file, 8:5), `url`, `repo`
+- **`ideas`** (`src/content/ideas/`): Small things Marat wanted to exist
+  - Schema: `title`, `description` (why it exists), `date`, `image` (screenshot next to the file, 8:5), `url`, `repo`
   - Stored as YAML files. Sorted by `date`; the two newest also stand in the workshop on Home
-  - Always say that AI wrote the code. Do not present them as Marat's engineering work
+  - Say why the thing exists. No excuses or notes about who wrote the code, and no language of the app
 
 ### Path Aliases
 
@@ -69,7 +69,7 @@ import { setUpControls } from "@scripts/controls";
 
 - **`src/pages/index.astro`**: Homepage, the world. The text of Home stands in the sky and in things to click (`Spot.astro`); the other sections use the card. Each `data-section` belongs to a place in the scene; `/#blog` opens one directly
 - **`src/pages/about.astro`**: About page with work experience timeline
-- **`src/pages/ideas.astro`**: Ideas built with AI
+- **`src/pages/ideas.astro`**: Small things Marat wanted to exist
 - **`src/pages/posts/[...page].astro`**: Blog listing with pagination (10 posts per page)
 - **`src/pages/posts/[...slug].astro`**: Individual blog post pages
 - **`src/pages/rss.xml.ts`**: RSS feed endpoint
