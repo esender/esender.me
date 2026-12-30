@@ -2,7 +2,7 @@ title: Flip 7 score keeper
 description: >-
   Keeps score in the card game Flip 7 for five players. Type in the points, or tap
   the cards and let it count.
-language: Russian
+language: English and Russian
 date: 2026-12-29
 image: ./flip7.png
 url: https://flip7.marat.dev/
