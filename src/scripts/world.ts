@@ -8,6 +8,7 @@ import type { Scene } from "@scene/scene";
 import { PLACES, type PlaceId } from "@scene/types";
 import { NAV_BOTTOM } from "@scripts/bubble";
 import { setUpControls } from "@scripts/controls";
+import { setUpFold } from "@scripts/fold";
 import { setUpSpots } from "@scripts/spots";
 import { onWalkGesture } from "@scripts/walk";
 
@@ -27,6 +28,68 @@ const placeOf = (element: HTMLElement) => element.dataset.place as PlaceId;
 
 const controls = setUpControls(conditions, () => drawStills());
 const spots = setUpSpots();
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+/** Too low for a header that stays, so the strip scrolls away. */
+const low = matchMedia("(height < 600px)");
+
+const fold = setUpFold((value) => {
+  const open = value === 0;
+  if (scene) scene.open = open;
+  if (open || settledAt === null) return;
+  // The scene tells when the stage is open again.
+  settledAt = null;
+  spots.close();
+  placeLabels();
+});
+
+/** About is below the world, on Home only. */
+const below = () => document.querySelector<HTMLElement>("#below");
+/** Marks About in the nav; Home when it is out of view. */
+let atAbout = false;
+
+/** How far to scroll until the stage is the strip and About is below it. */
+function foldDistance() {
+  const root = getComputedStyle(document.documentElement);
+  const strip = Number.parseFloat(root.getPropertyValue("--strip-height"));
+  const top = below()?.querySelector<HTMLElement>("#about")?.offsetTop ?? 0;
+  return Math.max(1, top - strip);
+}
+
+/** The state of the stage that belongs to the page and its scroll position. */
+function foldHere() {
+  if (!inWorld()) return 1;
+  if (below()?.hidden) return 0;
+  return Math.max(0, Math.min(1, scrollY / foldDistance()));
+}
+
+function onScroll() {
+  const stage = document.querySelector<HTMLElement>("#stage");
+  const away = inWorld() && low.matches && !below()?.hidden;
+  const beyond = away ? Math.max(0, scrollY - foldDistance()) : 0;
+  stage?.style.setProperty("--away", `${beyond}px`);
+  if (!inWorld()) return;
+  const now = foldHere();
+  fold.follow(now);
+  if (now > 0.5 === atAbout || below()?.hidden) return;
+  atAbout = now > 0.5;
+  markLink(atAbout ? "about" : "home");
+  history.replaceState(history.state, "", atAbout ? "/#about" : "/");
+}
+
+function scrollToAbout(open: boolean, jump = false) {
+  const behavior = jump || calm.matches ? "instant" : "smooth";
+  scrollTo({ top: open ? foldDistance() : 0, behavior });
+}
+
+function markLink(name: string, value = "true") {
+  for (const link of all("[data-section-link]")) {
+    if (link.dataset.sectionLink === name) {
+      link.setAttribute("aria-current", value);
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  }
+}
 
 /** Shows one part of the card and walks to its place. */
 function openSection(name: string, jump = false) {
@@ -35,19 +98,23 @@ function openSection(name: string, jump = false) {
   closePreview();
   spots.close();
   for (const s of sections()) s.hidden = s !== section;
-  for (const link of all("[data-section-link]")) {
-    if (link.dataset.sectionLink === name) {
-      link.setAttribute("aria-current", jump ? "page" : "true");
-    } else {
-      link.removeAttribute("aria-current");
-    }
-  }
-  scene?.show(placeOf(section), false, jump);
+  const page = below();
+  if (page) page.hidden = name !== "home";
+  atAbout = false;
+  markLink(name, jump ? "page" : "true");
+  scene?.show(placeOf(section), jump);
   placeLabels();
 }
 
 function goTo(name: string) {
+  if (name === "about" || (name === "home" && !below()?.hidden)) {
+    closePreview();
+    if (below()?.hidden) openSection("home");
+    scrollToAbout(name === "about");
+    return;
+  }
   openSection(name);
+  fold.moveTo(foldHere());
   const hash = name === "home" ? "" : `#${name}`;
   // Keep the state: the router stores the scroll position in it.
   history.replaceState(history.state, "", `/${hash}`);
@@ -152,13 +219,18 @@ function syncPage(jump: boolean) {
   settledAt = null;
   spots.refresh();
   if (inWorld()) {
-    openSection(location.hash.slice(1) || "home", jump);
+    const name = location.hash.slice(1);
+    openSection(name === "about" ? "home" : name || "home", jump);
     // An unknown address, such as an old anchor, still shows the start.
     if (!currentSection()) openSection("home", jump);
+    // After a reload the visitor may already be further down.
+    if (name === "about" && foldHere() < 1) scrollToAbout(true, true);
   }
+  fold.moveTo(foldHere(), jump);
+  onScroll();
   const section = inWorld() ? currentSection() : undefined;
   const place = placeOf(section ?? document.body);
-  scene?.show(place, !inWorld(), jump);
+  scene?.show(place, jump);
   drawStills();
 }
 
@@ -210,6 +282,9 @@ document.addEventListener(
     if (link?.dataset.sectionLink) {
       event.preventDefault();
       goTo(link.dataset.sectionLink);
+    } else if (target.closest('a[href="/#about"]')) {
+      event.preventDefault();
+      goTo("about");
     } else if (label?.dataset.opens) {
       event.preventDefault();
       openPreview(label.dataset.opens);
@@ -222,7 +297,11 @@ document.addEventListener(
 );
 
 onWalkGesture(step);
-addEventListener("resize", placeLabels);
+addEventListener("scroll", onScroll, { passive: true });
+addEventListener("resize", () => {
+  placeLabels();
+  onScroll();
+});
 addEventListener("hashchange", () => inWorld() && syncPage(false));
 document.addEventListener("astro:after-swap", () => syncPage(false));
 

@@ -5,7 +5,6 @@ import {
   contextOf,
   createCanvas,
   hash,
-  lerp,
   mix,
   type Pen,
 } from "@scene/pixels";
@@ -43,11 +42,7 @@ export interface Frame {
   light: Light;
   layers: Layers;
   lit: LitLayers;
-  /** 0 fills the screen, 1 is the low strip on top of reading pages. */
-  fold: number;
   narrow: boolean;
-  /** 1 in the world; smaller when the camera has stepped back. */
-  zoom: number;
   /** World x of the left edge of the screen. */
   cameraX: number;
   /** Screen y of the average ground. */
@@ -91,7 +86,7 @@ let moonSprite: OffscreenCanvas | undefined;
 const SKY_TILE = 4;
 let skyTile: { sky: Ramp; image: OffscreenCanvas } | undefined;
 
-/** Fills the sky from the top to the horizon; cheap at any new height. */
+/** Fills the sky from the top to the horizon. */
 function fillSky({ ctx, pen, w, h, lit: { sky }, ground }: Frame) {
   const height = Math.max(60, Math.round(ground * 0.88));
   if (skyTile?.sky !== sky || skyTile.image.height !== height) {
@@ -104,13 +99,9 @@ function fillSky({ ctx, pen, w, h, lit: { sky }, ground }: Frame) {
   ctx.fillRect(0, 0, w, height);
 }
 
-/**
- * The sky is so far away that a camera step does not move it sideways: what
- * was at this part of the width stays there, only smaller.
- */
 function drawSky(frame: Frame) {
   const { ctx, w, time, season, hour, rain, light, lit } = frame;
-  const { ground, narrow, fold, zoom, cameraX } = frame;
+  const { ground, narrow, cameraX } = frame;
   fillSky(frame);
   if (!rain) {
     if (light.night > 0.2) drawStars(frame);
@@ -144,24 +135,22 @@ function drawSky(frame: Frame) {
     }
   }
 
-  const span = w * zoom + 260;
+  const span = w + 260;
   for (let i = 0; i < (rain ? 9 : 5); i++) {
     const drift = i * (rain ? 120 : 230) + time / 260 - cameraX * 0.05;
     const centre = (((drift % span) + span) % span) - 65;
-    const y =
-      Math.round(lerp(30, 10, fold)) + ((i * 43) % (narrow ? 150 : 110));
+    const y = 30 + ((i * 43) % (narrow ? 150 : 110));
     const cloud = lit.clouds[i % lit.clouds.length];
-    ctx.drawImage(cloud, Math.round(centre / zoom) - 65, y);
+    ctx.drawImage(cloud, Math.round(centre) - 65, y);
   }
 }
 
 const sunY = ({ ground, light }: Frame) =>
   Math.round(ground * 0.74 - Math.max(-0.2, light.sun) * ground * 0.62);
 
-/** Stars stand still; the rising ground hides the lower ones. */
-function drawStars({ pen, w, time, light, ground, zoom }: Frame) {
+function drawStars({ pen, w, time, light, ground }: Frame) {
   for (let i = 0; i < 170; i++) {
-    const y = (hash(i, 2) * 330) / zoom;
+    const y = hash(i, 2) * 330;
     if (hash(i, 5) >= light.night || y > ground * 0.62) continue;
     const twinkle = Math.sin(time / 700 + i * 2.1) > 0.75;
     const color = twinkle ? "#ffffff" : i % 5 ? "#8f9cd0" : "#dfe5ff";

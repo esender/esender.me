@@ -163,8 +163,14 @@ const nameOf = (season: string) => season[0].toUpperCase() + season.slice(1);
       transform: translateX(50%);
     }
 
-    body[data-view="page"] #time {
+    body:is([data-view="page"], [data-folded]) #time {
       display: none;
+    }
+  }
+
+  @media (height < 600px) {
+    #controls {
+      position: absolute;
     }
   }
 

@@ -1,8 +1,10 @@
 ---
 import { getCollection } from "astro:content";
+import About from "@components/about/About.astro";
 import CardEntries from "@components/world/CardEntries.astro";
 import Label from "@components/world/Label.astro";
 import Spot from "@components/world/Spot.astro";
+import Footer from "@layouts/Footer.astro";
 import Layout from "@layouts/Layout.astro";
 import type { ObjectId } from "@scene/places";
 import {
@@ -46,7 +48,7 @@ const ideas = (await getCollection("ideas"))
         getting out of your way so you can focus on what matters.
       </Spot>
       <!-- The label above the tower is the link for keyboards and screen readers. -->
-      <a href="/about/" class="tower" data-spot="tvTower" tabindex="-1" aria-hidden="true" hidden></a>
+      <a href="/#about" class="tower" data-spot="tvTower" tabindex="-1" aria-hidden="true" hidden></a>
     </section>
 
     <div id="card" class="panel" aria-live="polite">
@@ -102,9 +104,14 @@ const ideas = (await getCollection("ideas"))
       ))
     }
     </div>
+
+    <div id="below">
+      <About />
+      <Footer />
+    </div>
   </main>
 
-  <Label place="city" object="tvTower" href="/about/">About</Label>
+  <Label place="city" object="tvTower" href="/#about">About</Label>
   {
     ideas.map(({ data }, i) => (
       <Label place="workshop" object={workshopObjects[i]} href={data.url}>
@@ -123,7 +130,10 @@ const ideas = (await getCollection("ideas"))
   <noscript>
     <style is:inline>
       /* Without the walk between places, the card shows all of them. */
-      body[data-view="world"] { overflow: auto; }
+      #stage { z-index: -1; }
+      #nav { position: absolute !important; }
+      #about { position: relative; margin-top: 40px !important; }
+      #below { background: var(--color-paper); }
       #hello, #hello .bubble { position: static; }
       #hello { padding: 88px 20px 0; }
       #hello .bubble { margin-top: 12px; }
@@ -140,23 +150,25 @@ const ideas = (await getCollection("ideas"))
 </Layout>
 
 <style is:global>
-  body[data-view="world"] {
-    height: 100svh;
-    overflow: hidden;
+  /* A sideways swipe walks instead of going back in the history. */
+  html:has(> body[data-view="world"]) {
+    overscroll-behavior-x: none;
+    scroll-padding-top: var(--strip-height);
   }
 
   /* The text stands in the sky. The hard edge keeps it readable at any hour. */
   #hello {
-    position: fixed;
+    position: absolute;
     /* Above the stage, also while it folds. */
     z-index: 12;
+    opacity: calc(1 - 3 * var(--fold, 0));
     top: 104px;
     left: 40px;
     max-width: min(12.5em, 100vw - 80px);
     color: #fff;
     font-size: clamp(34px, min(4.6vw, 8svh), 84px);
-    /* As on the stage below: a swipe walks. */
-    touch-action: pinch-zoom;
+    /* As on the stage below: a sideways swipe walks. */
+    touch-action: pan-y pinch-zoom;
     view-transition-name: hello;
   }
 
@@ -199,13 +211,27 @@ const ideas = (await getCollection("ideas"))
     }
   }
 
-  /* The scene could not start: all sentences are shown, so let them scroll. */
-  body[data-plain][data-view="world"] {
-    overflow: auto;
+  /* The scene could not start: all sentences are shown on a plain sky. */
+  [data-plain][data-view="world"] #stage {
+    z-index: -1;
+    transform: none;
+    clip-path: none;
+  }
+
+  /* There is no strip that could stay under the nav. */
+  body[data-plain][data-view="world"] #nav {
+    position: absolute;
+  }
+
+  [data-plain] #below {
+    /* The text above is moved down by its `top`. */
+    margin-top: 144px;
+    background: var(--color-paper);
   }
 
   [data-plain] #hello {
     position: relative;
+    opacity: 1;
     touch-action: auto;
   }
 

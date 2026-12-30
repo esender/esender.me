@@ -11,7 +11,7 @@ const links = [
   ...(posts.length
     ? [{ href: "/posts/", label: "Blog", section: "blog" }]
     : []),
-  { href: "/about/", label: "About" },
+  { href: "/#about", label: "About", section: "about" },
 ];
 
 const isActive = (href: string) =>
@@ -47,6 +47,13 @@ const isActive = (href: string) =>
 
   :global(body[data-view="page"]) #nav {
     position: absolute;
+  }
+
+  /* No room for a header that stays, so the nav scrolls away. */
+  @media (height < 600px) {
+    #nav {
+      position: absolute;
+    }
   }
 
   a {

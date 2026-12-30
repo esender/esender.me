@@ -1,13 +1,7 @@
-import {
-  between,
-  isNarrow,
-  type View,
-  viewOf,
-  worldScale,
-} from "@scene/camera";
+import { isNarrow, viewOf } from "@scene/camera";
 import type { Conditions } from "@scene/conditions";
 import { type LitLayers, lightAt, lightLayers } from "@scene/light";
-import { clamp, lerp, penOn } from "@scene/pixels";
+import { penOn } from "@scene/pixels";
 import { labelPoint, type ObjectId } from "@scene/places";
 import { drawFrame } from "@scene/render";
 import { SPOTS, type SpotId } from "@scene/spots";
@@ -25,8 +19,6 @@ import {
 const WALK_SPEED = 0.66;
 /** The longest walk, in seconds: long ways are walked faster. */
 const LONGEST_WALK = 3.5;
-/** Seconds in which the stage folds into the strip, or opens again. */
-const FOLD_TIME = 0.7;
 /** Seasons kept in memory; each one takes about 15 MB. */
 const SEASONS_KEPT = 2;
 
@@ -64,12 +56,8 @@ export class Scene {
   #calmKey = "";
   #settledKey = "";
 
-  /** 0 fills the screen, 1 is the strip; between them the stage is folding. */
-  #fold = 0;
-  #folding: { from: View; fold: number; elapsed: number } | null = null;
-  /** The view in the last frame. */
-  #view: View | null = null;
-  #strip = false;
+  /** The stage fills the screen, so labels and spots are where they belong. */
+  open = true;
   /** The spot that the visitor points at. */
   hotSpot: SpotId | null = null;
   #target = 0;
@@ -102,20 +90,18 @@ export class Scene {
     });
     this.#worker.addEventListener("error", () => callbacks.onError());
 
+    // Not of the canvas: before the first frame it is small and may be cut off.
     new IntersectionObserver(([entry]) => {
       this.#visible = entry.isIntersecting;
       if (this.#visible) this.#requestFrame();
-      // Nobody sees the rest, and no more frames come to finish it.
-      else this.#endFold();
-    }).observe(canvas);
+    }).observe(this.#stage);
     // Start baking now; the first frame may come much later.
     this.#currentLayers();
     this.#requestFrame();
   }
 
   /** Moves the hiker to a place; `jump` skips the walk. */
-  show(place: PlaceId, strip: boolean, jump = false) {
-    this.#setStrip(strip, jump || this.#calm.matches);
+  show(place: PlaceId, jump = false) {
     this.#target = PLACES.indexOf(place);
     const distance = Math.abs(this.#target - this.#position);
     this.#speed = Math.max(WALK_SPEED, distance / LONGEST_WALK);
@@ -126,57 +112,9 @@ export class Scene {
     return this.#canvas.parentElement ?? this.#canvas;
   }
 
-  /**
-   * Folds the stage into the strip or opens it. The page has already changed
-   * its CSS height, so start from the view that is still on screen.
-   */
-  #setStrip(strip: boolean, jump: boolean) {
-    if (jump || !this.#view) {
-      this.#strip = strip;
-      this.#endFold();
-    } else if (strip !== this.#strip) {
-      this.#strip = strip;
-      this.#folding = { from: this.#view, fold: this.#fold, elapsed: 0 };
-      this.#stage.dataset.folding = "";
-      this.#stage.style.height = `${this.#view.height}px`;
-    }
-  }
-
-  #endFold() {
-    this.#fold = this.#strip ? 1 : 0;
-    this.#folding = null;
-    delete this.#stage.dataset.folding;
-    this.#stage.style.height = "";
-  }
-
-  /** The view of this frame; while the stage folds, it is on its way. */
-  #nextView(seconds: number): View {
-    const stage = this.#stage;
-    // The page decides about the final height; it may change on the way.
-    stage.style.height = "";
-    const target = viewOf(this.#screen, this.#strip);
-    if (!this.#folding) return target;
-    this.#folding.elapsed += seconds;
-    const progress = clamp(this.#folding.elapsed / FOLD_TIME);
-    if (progress === 1) {
-      this.#endFold();
-      return target;
-    }
-    const eased = progress * progress * (3 - 2 * progress);
-    const view = between(this.#folding.from, target, eased);
-    stage.style.height = `${view.height}px`;
-    this.#fold = lerp(this.#folding.fold, this.#strip ? 1 : 0, eased);
-    return view;
-  }
-
   get #screen() {
     const { clientWidth: width, clientHeight: height } = this.#stage;
-    return {
-      width,
-      height,
-      windowHeight: innerHeight,
-      density: devicePixelRatio,
-    };
+    return { width, height };
   }
 
   /** Where a label belongs, in CSS pixels from the corner of the canvas. */
@@ -255,7 +193,7 @@ export class Scene {
 
   /** The camera moves; only then do slow frames show. */
   get #moving() {
-    return this.#folding !== null || this.#position !== this.#target;
+    return this.#position !== this.#target;
   }
 
   #walk(seconds: number): -1 | 0 | 1 {
@@ -270,8 +208,9 @@ export class Scene {
   }
 
   /** Fits the small canvas to the stage. Returns its size in art pixels. */
-  #resize({ height, scale }: View): [number, number] {
-    const w = Math.max(1, Math.ceil(this.#stage.clientWidth / scale));
+  #resize(scale: number): [number, number] {
+    const { width, height } = this.#screen;
+    const w = Math.max(1, Math.ceil(width / scale));
     const h = Math.max(1, Math.ceil(height / scale));
     const { style } = this.#canvas;
     if (this.#canvas.width !== w || this.#canvas.height !== h) {
@@ -287,10 +226,8 @@ export class Scene {
 
   #draw(layers: Layers, season: Season, time: number, seconds: number) {
     const { hour, rain } = this.#conditions;
-    const view = this.#nextView(seconds);
-    this.#view = view;
-    const fold = this.#fold;
-    const [w, h] = this.#resize(view);
+    const view = viewOf(this.#screen);
+    const [w, h] = this.#resize(view.scale);
     const walking = this.#walk(seconds);
 
     const hikerX = this.#position * GAP;
@@ -300,8 +237,7 @@ export class Scene {
     const tenMinutes = Math.round(hour * 6);
     const litKey = [tenMinutes, season, rain].join();
     const light = lightAt(season, hour, rain);
-    // Relighting is slow, so never in the middle of a movement.
-    if (!this.#lit || (litKey !== this.#litKey && !this.#folding)) {
+    if (!this.#lit || litKey !== this.#litKey) {
       this.#litKey = litKey;
       this.#lit = lightLayers(layers, season, light, rain);
     }
@@ -309,8 +245,8 @@ export class Scene {
     // With reduced motion nothing moves, so most frames would be the same.
     const calm = this.#calm.matches;
     // Only in front of the visitor: not in the strip and not on the way.
-    const spots = fold === 0 && this.#position === 0 && this.#target === 0;
-    const calmKey = [litKey, this.#cameraX, fold, spots, this.hotSpot].join();
+    const spots = this.open && this.#position === 0 && this.#target === 0;
+    const calmKey = [litKey, this.#cameraX, spots, this.hotSpot].join();
     if (!calm || calmKey !== this.#calmKey) {
       this.#calmKey = calmKey;
       drawFrame({
@@ -325,9 +261,7 @@ export class Scene {
         light,
         layers,
         lit: this.#lit,
-        fold,
         narrow: isNarrow(this.#screen.width),
-        zoom: view.scale / worldScale(this.#screen),
         cameraX: this.#cameraX,
         ground: this.#ground,
         hikerX,
@@ -339,8 +273,8 @@ export class Scene {
 
     // Labels may appear just before the last, slow steps are done.
     const arrived = Math.abs(this.#target - this.#position) < 0.06;
-    const place = arrived && !this.#folding ? PLACES[this.#target] : null;
-    const settledKey = [walking ? time : "", place, w, h, fold].join();
+    const place = arrived && this.open ? PLACES[this.#target] : null;
+    const settledKey = [walking ? time : "", place, w, h].join();
     if (settledKey !== this.#settledKey) {
       this.#settledKey = settledKey;
       this.#callbacks.onSettled(place);

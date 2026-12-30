@@ -8,6 +8,8 @@ export default defineConfig({
   // Astro 7 defaults to "jsx", which drops line breaks between text and inline
   // tags ("at\n<a>Taktile</a>" renders as "atTaktile").
   compressHTML: true,
+  // About is the lower part of Home.
+  redirects: { "/about": "/#about" },
   integrations: [icon()],
   vite: {
     plugins: [tailwindcss()],

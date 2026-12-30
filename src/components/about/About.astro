@@ -2,7 +2,6 @@
 import { getCollection } from "astro:content";
 import Company from "@components/about/Company.astro";
 import ContactCTA from "@components/ContactCTA.astro";
-import Layout from "@layouts/Layout.astro";
 
 const experience = await getCollection("work-experience");
 const companies = experience
@@ -10,9 +9,12 @@ const companies = experience
   .sort((a, b) => b.order - a.order);
 ---
 
-<Layout title="About Marat Abdulin" place="city">
-  <a href="/" class="text-[17px]">Back to the world</a>
-  <h1 class="mt-3.5 mb-3">Software Engineer</h1>
+<!-- Below the world on Home. The scene stays on top as a strip. -->
+<section
+  id="about"
+  class="mx-auto max-w-[1020px] px-[18px] pt-[26px] pb-section sm:px-6 min-[700px]:pt-10"
+>
+  <h2 class="title">Software Engineer</h2>
   <p class="facts">Curriculum Vitae</p>
   <div class="mt-5 max-w-[680px] space-y-[18px] text-[18.5px] leading-[1.65] min-[700px]:text-[20px]">
     <p>
@@ -51,4 +53,22 @@ const companies = experience
       <h2>Have a project in mind?</h2>
     </ContactCTA>
   </section>
-</Layout>
+</section>
+
+<style>
+  #about {
+    margin-top: 100svh;
+  }
+
+  .title {
+    margin-bottom: 12px;
+    font-size: clamp(34px, 5vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  /* The scene could not start, so there is no world to scroll past. */
+  :global([data-plain]) #about {
+    margin-top: 0;
+  }
+</style>

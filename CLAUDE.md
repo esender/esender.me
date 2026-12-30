@@ -69,7 +69,7 @@ import { setUpControls } from "@scripts/controls";
 ### Page Structure
 
 - **`src/pages/index.astro`**: Homepage, the world. The text of Home stands in the sky and in things to click (`Spot.astro`); the other sections use the card. Each `data-section` belongs to a place in the scene; `/#blog` opens one directly
-- **`src/pages/about.astro`**: About page with work experience timeline
+  - About (`components/about/About.astro`) is below the world on Home; scrolling down turns the stage into the strip. `/#about` opens it, and `/about` redirects there
 - **`src/pages/ideas.astro`**: Small things Marat wanted to exist
 - **`src/pages/posts/[...page].astro`**: Blog listing with pagination (10 posts per page)
 - **`src/pages/posts/[...slug].astro`**: Individual blog post pages
@@ -87,12 +87,13 @@ import { setUpControls } from "@scripts/controls";
 
 ### Scene (`src/scene/`)
 
-- `bake.ts` paints the layers of a season in `bake.worker.ts`; `light.ts` colours them for the hour; `render.ts` draws one frame; `scene.ts` runs the loop and the walk; `camera.ts` decides how large the world is and where it lies, also between two pages
+- `bake.ts` paints the layers of a season in `bake.worker.ts`; `light.ts` colours them for the hour; `render.ts` draws one frame; `scene.ts` runs the loop and the walk; `camera.ts` decides how large the world is and where it lies
 - `windows.ts` cuts the windows out of the baked strip into a small atlas; `light.ts` puts them back, on or off, when the light changes
 - The loop draws 30 frames per second while the hiker stands and every frame while the camera moves
 - Never draw the canvas onto itself row by row; reflections read from `mirrorOf` in `render.ts`
 - `clock.ts`, `sun.ts` and `camera.ts` are pure and tested. Their tests run in plain Node, so they must not import through path aliases at run time
 - `sprites/` holds the drawings, `places.ts` the two objects of each place, `spots.ts` the things on Home that can be clicked
+- `src/scripts/fold.ts` holds how far the stage has moved up (`--fold`, 0 to 1); CSS in `Stage.astro` moves it. Never change the scale of the canvas on the way
 - `src/scripts/world.ts` connects the page to the scene. `#stage` and `#controls` persist between pages (`ClientRouter`), everything else is looked up again. `src/scripts/spots.ts` opens the bubbles on Home
 - Every page passes `place` to `Layout`, which decides where the hiker stands
 - Everything must also work without the scene: no JavaScript, no `OffscreenCanvas`, reduced motion
@@ -104,7 +105,7 @@ import { setUpControls } from "@scripts/controls";
 - **Layouts** (`src/layouts/`): Page structure components (Layout, Footer, Navigation)
 - **Components** (`src/components/`): Reusable UI components
   - `posts/`: Blog-related components
-  - `about/`: About page components
+  - `about/`: About, the lower part of Home
   - `ideas/`: Card of an idea
   - `world/`: Canvas, season and time menus, card entries, labels and spots
 - **Utilities** (`src/utils/`): Shared helpers

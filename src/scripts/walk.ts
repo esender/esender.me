@@ -3,7 +3,7 @@ const WHEEL_DISTANCE = 90;
 const WHEEL_PAUSE = 200;
 const SWIPE_DISTANCE = 45;
 
-/** Calls `step` for arrow keys, one wheel gesture or a horizontal swipe. */
+/** Calls `step` for arrow keys and for sideways wheel gestures and swipes. */
 export function onWalkGesture(step: (direction: 1 | -1) => void) {
   addEventListener("keydown", (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
@@ -29,7 +29,10 @@ export function onWalkGesture(step: (direction: 1 | -1) => void) {
         stepped = false;
       }
       lastWheel = event.timeStamp;
-      travelled += event.deltaX + event.deltaY;
+      // Down and up scroll the page.
+      if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        travelled += event.deltaX;
+      }
       if (stepped || Math.abs(travelled) < WHEEL_DISTANCE) return;
       stepped = true;
       step(travelled > 0 ? 1 : -1);
