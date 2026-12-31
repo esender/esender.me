@@ -73,6 +73,7 @@ import { setUpControls } from "@scripts/controls";
 - **`src/pages/ideas.astro`**: Small things Marat wanted to exist
 - **`src/pages/posts/[...page].astro`**: Blog listing with pagination (10 posts per page)
 - **`src/pages/posts/[...slug].astro`**: Individual blog post pages
+- **`src/pages/terms.astro`**: Terms of use. They also cover marat.dev and its subdomains, whose sites link here
 - **`src/pages/rss.xml.ts`**: RSS feed endpoint
 - **`src/pages/404.astro`**: Custom 404 page
 
@@ -110,6 +111,12 @@ import { setUpControls } from "@scripts/controls";
   - `world/`: Canvas, season and time menus, card entries, labels and spots
 - **Utilities** (`src/utils/`): Shared helpers
   - `date.ts`: Date formatting (`formatDateFull`, `formatDateShort`), sorting (`sortByDateDesc`), and constants (`CONTACT_EMAIL`)
+
+## Rights and AI crawlers
+
+Search engines may index the site; any use for AI is forbidden. This is said in four places that must agree: `public/robots.txt`, `public/_headers`, `public/.well-known/tdmrep.json` and the `tdm-*` tags in `Layout.astro`. All point to `/terms/`. The sites on marat.dev carry copies.
+
+Photos go through `npm run photos -- <set> <files or folder>`, which writes them to `public/photos/<set>/` with the author and the ban on AI use inside. Reference them by URL (`/photos/<set>/<name>.jpg`), never import them: Astro's optimisation removes the metadata. Originals never go into this repository, it is public.
 
 ## Code Conventions
 

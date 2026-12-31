@@ -1,0 +1,65 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { CONTACT_EMAIL } from "@utils/config";
+---
+
+<Layout
+  title="Terms of use"
+  description="What may and may not be done with the photos, texts and drawings on esender.me and marat.dev."
+  place="forest"
+>
+  <h1 class="mb-3">Terms of use</h1>
+  <p class="facts mb-7">Last changed on 31 December 2026</p>
+  <div class="prose max-w-[680px]">
+    <p>
+      &copy; Marat Abdulin. All rights reserved. These terms cover esender.me, marat.dev and
+      all their subdomains, and every photo, text, drawing and other work of mine on them.
+    </p>
+
+    <h2>What you may do</h2>
+    <ul>
+      <li>Look at the sites and use the small apps on them.</li>
+      <li>Link to any page.</li>
+      <li>Show a page in a search engine, with a link, a short excerpt and a small preview.</li>
+    </ul>
+
+    <h2>What needs my written permission</h2>
+    <p>Anything else, whether or not money is involved. In particular, you may not:</p>
+    <ul>
+      <li>copy, publish, share, print or sell my photos or other works;</li>
+      <li>edit them or make new works from them;</li>
+      <li>remove my name or the metadata from a file.</li>
+    </ul>
+
+    <h2>No AI and no data mining</h2>
+    <p>
+      I reserve all rights to text and data mining under Article 4(3) of Directive (EU)
+      2019/790 and &sect; 44b(3) UrhG. You may not collect content from these sites
+      automatically, except to run a search engine as described above. You may not use it to
+      train, fine-tune or test AI models, to build datasets, or as input for an AI system.
+    </p>
+    <p>
+      The same reservation is given to machines in <a href="/robots.txt">robots.txt</a>, in
+      the HTTP headers and metadata of the pages, and in <a
+        href="/.well-known/tdmrep.json">tdmrep.json</a>.
+    </p>
+    <p lang="de">
+      Nutzungsvorbehalt: Die Nutzung der Inhalte f&uuml;r Text und Data Mining im Sinne von
+      &sect; 44b UrhG, insbesondere f&uuml;r das Training von KI-Modellen, bleibt
+      vorbehalten und ist nicht gestattet.
+    </p>
+
+    <h2>Exceptions</h2>
+    <p>
+      Uses that the law allows without permission, such as quotation, stay allowed. Works,
+      names and trademarks of other people belong to them, and these terms do not change
+      that. If a file or project comes with its own license, that license applies to it.
+    </p>
+
+    <h2>Asking for permission</h2>
+    <p>
+      Write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> and tell me which work
+      you would like to use, where and for how long.
+    </p>
+  </div>
+</Layout>
