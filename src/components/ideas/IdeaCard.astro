@@ -6,8 +6,7 @@ interface Props {
   idea: CollectionEntry<"ideas">;
 }
 
-const { title, description, date, image, url, repo } =
-  Astro.props.idea.data;
+const { title, description, date, image, url, repo } = Astro.props.idea.data;
 ---
 
 <article>

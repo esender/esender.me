@@ -1,7 +1,6 @@
 ---
 import { getCollection } from "astro:content";
 import Company from "@components/about/Company.astro";
-import ContactCTA from "@components/ContactCTA.astro";
 
 const experience = await getCollection("work-experience");
 const companies = experience
@@ -9,66 +8,34 @@ const companies = experience
   .sort((a, b) => b.order - a.order);
 ---
 
-<!-- Below the world on Home. The scene stays on top as a strip. -->
-<section
-  id="about"
-  class="mx-auto max-w-[1020px] px-[18px] pt-[26px] pb-section sm:px-6 min-[700px]:pt-10"
->
-  <h2 class="title">Software Engineer</h2>
-  <p class="facts">Curriculum Vitae</p>
-  <div class="mt-5 max-w-[680px] space-y-[18px] text-[18.5px] leading-[1.65] min-[700px]:text-[20px]">
-    <p>
-      I am a seasoned software engineer based in Berlin, Germany. I have a
-      strong interest in tasks related to performance enhancement and interface
-      refinement. This comes from my belief that exceptional interfaces are
-      created through careful attention to detail.
-    </p>
-    <p>
-      When I'm not engaged in engineering tasks, I prioritize maintaining a
-      healthy lifestyle. This includes running and other outdoor workouts.
-      During my leisure time, I enjoy going on hiking and trekking expeditions.
-    </p>
-  </div>
-  <p class="facts mt-4">Based in Berlin</p>
+<div class="mt-5 max-w-[680px] space-y-[18px] text-[18.5px] leading-[1.65] min-[700px]:text-[20px]">
+  <p>
+    I am a seasoned software engineer based in Berlin, Germany. I have a
+    strong interest in tasks related to performance enhancement and interface
+    refinement. This comes from my belief that exceptional interfaces are
+    created through careful attention to detail.
+  </p>
+  <p>
+    When I'm not engaged in engineering tasks, I prioritize maintaining a
+    healthy lifestyle. This includes running and other outdoor workouts.
+    During my leisure time, I enjoy going on hiking and trekking expeditions.
+  </p>
+</div>
+<p class="facts mt-4">Based in Berlin</p>
 
-  <section class="mt-section">
-    <h2 class="mb-5">Professional Experience</h2>
-    {companies.map((company) => <Company {...company} />)}
-  </section>
-
-  <section class="mt-section">
-    <h2 class="mb-5">Education</h2>
-    <div class="grid gap-x-5 border-t border-ink/25 py-5 min-[700px]:grid-cols-[180px_1fr]">
-      <p class="facts">2007 — 2011</p>
-      <div>
-        <h3>Bachelor of Engineering and Technology</h3>
-        <p>Kazan National Research Technical University named after A.N.Tupolev</p>
-        <p class="facts">Institute of Radio-Engineering and Telecommunications</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="mt-section border-t-2 border-ink pt-6">
-    <ContactCTA>
-      <h2>Have a project in mind?</h2>
-    </ContactCTA>
-  </section>
+<section class="mt-section">
+  <h2 class="mb-5">Professional Experience</h2>
+  {companies.map((company) => <Company {...company} />)}
 </section>
 
-<style>
-  #about {
-    margin-top: 100svh;
-  }
-
-  .title {
-    margin-bottom: 12px;
-    font-size: clamp(34px, 5vw, 52px);
-    line-height: 1.08;
-    letter-spacing: -0.02em;
-  }
-
-  /* The scene could not start, so there is no world to scroll past. */
-  :global([data-plain]) #about {
-    margin-top: 0;
-  }
-</style>
+<section class="mt-section">
+  <h2 class="mb-5">Education</h2>
+  <div class="grid gap-x-5 border-t border-ink/25 py-5 min-[700px]:grid-cols-[180px_1fr]">
+    <p class="facts">2007 — 2011</p>
+    <div>
+      <h3>Bachelor of Engineering and Technology</h3>
+      <p>Kazan National Research Technical University named after A.N.Tupolev</p>
+      <p class="facts">Institute of Radio-Engineering and Telecommunications</p>
+    </div>
+  </div>
+</section>

@@ -12,11 +12,11 @@ export function setUpFold(onChange: (fold: number) => void) {
   let fold = 0;
   let motion: { from: number; to: number; start: number } | null = null;
 
-  /** Also needed after a page change, for the new heading and body. */
+  /** Also needed after a page change, for the new texts and body. */
   function apply() {
     const stage = document.querySelector<HTMLElement>("#stage");
-    const hello = document.querySelector<HTMLElement>("#hello");
-    for (const element of [stage, hello]) {
+    const texts = document.querySelectorAll<HTMLElement>("#hello, #card");
+    for (const element of [stage, ...texts]) {
       element?.style.setProperty("--fold", String(fold));
     }
     stage?.toggleAttribute("data-folding", motion !== null);

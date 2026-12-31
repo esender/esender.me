@@ -69,9 +69,9 @@ import { setUpControls } from "@scripts/controls";
 ### Page Structure
 
 - **`src/pages/index.astro`**: Homepage, the world. The text of Home stands in the sky and in things to click (`Spot.astro`); the other sections use the card. Each `data-section` belongs to a place in the scene; `/#blog` opens one directly
-  - About (`components/about/About.astro`) is below the world on Home; scrolling down turns the stage into the strip. `/#about` opens it, and `/about` redirects there
-- **`src/pages/ideas.astro`**: Small things Marat wanted to exist
-- **`src/pages/posts/[...page].astro`**: Blog listing with pagination (10 posts per page)
+  - Every section has its content below the world, in a `<Below section="…" id="…">` (`components/world/Below.astro`): the CV for Home, the list of ideas, the list of posts. Scrolling down turns the stage into the strip, scrolling up goes back to the world. A new section gets one too, not a page of its own
+  - `/#about`, `/#all-ideas` and `/#all-posts` open the page scrolled down; `/about` and `/ideas` redirect there
+- **`src/pages/posts/[...page].astro`**: Blog listing with pagination (`POSTS_PER_PAGE`); the first page is also below the cabin
 - **`src/pages/posts/[...slug].astro`**: Individual blog post pages
 - **`src/pages/terms.astro`**: Terms of use. They also cover marat.dev and its subdomains, whose sites link here
 - **`src/pages/rss.xml.ts`**: RSS feed endpoint
@@ -94,7 +94,7 @@ import { setUpControls } from "@scripts/controls";
 - Never draw the canvas onto itself row by row; reflections read from `mirrorOf` in `render.ts`
 - `clock.ts`, `sun.ts` and `camera.ts` are pure and tested. Their tests run in plain Node, so they must not import through path aliases at run time
 - `sprites/` holds the drawings, `places.ts` the two objects of each place, `spots.ts` the things on Home that can be clicked
-- `src/scripts/fold.ts` holds how far the stage is folded (`--fold`, 0 to 1): scrolling sets it on Home, a timer between pages. CSS in `Stage.astro` cuts the stage off, `scene.ts` moves the canvas (`placeOf` in `camera.ts`). At rest the pixels are hard, on the way they must be smooth or they ripple
+- `src/scripts/fold.ts` holds how far the stage is folded (`--fold`, 0 to 1): scrolling sets it in the world, a timer between pages. CSS in `Stage.astro` cuts the stage off, `scene.ts` moves the canvas (`placeOf` in `camera.ts`). At rest the pixels are hard, on the way they must be smooth or they ripple
 - `src/scripts/world.ts` connects the page to the scene. `#stage` and `#controls` persist between pages (`ClientRouter`), everything else is looked up again. `src/scripts/spots.ts` opens the bubbles on Home
 - Every page passes `place` to `Layout`, which decides where the hiker stands
 - Everything must also work without the scene: no JavaScript, no `OffscreenCanvas`, reduced motion
@@ -106,9 +106,9 @@ import { setUpControls } from "@scripts/controls";
 - **Layouts** (`src/layouts/`): Page structure components (Layout, Footer, Navigation)
 - **Components** (`src/components/`): Reusable UI components
   - `posts/`: Blog-related components
-  - `about/`: About, the lower part of Home
+  - `about/`: The CV, below the world on Home
   - `ideas/`: Card of an idea
-  - `world/`: Canvas, season and time menus, card entries, labels and spots
+  - `world/`: Canvas, season and time menus, card entries, labels, spots and the content below the world
 - **Utilities** (`src/utils/`): Shared helpers
   - `date.ts`: Date formatting (`formatDateFull`, `formatDateShort`), sorting (`sortByDateDesc`), and constants (`CONTACT_EMAIL`)
 

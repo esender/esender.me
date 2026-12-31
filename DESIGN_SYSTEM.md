@@ -57,8 +57,9 @@ Labels are written in normal case, without extra letter spacing.
 - The stage becomes the strip by being cut off from below, while the camera steps back to
   about 1.5 CSS pixels for an art pixel. Between two pages this takes 0.7s; with reduced
   motion it jumps.
-- About is the lower part of Home and not in the nav. Scrolling down turns the stage into
-  the strip, which then stays at the top. In windows below 600px high it scrolls away. On
+- Each section has its content below the world: the CV on Home, the list on Ideas and Blog.
+  Scrolling down turns the stage into the strip, and the text and the card leave with the
+  sky. The strip then stays at the top. In windows below 600px high it scrolls away. On
   a page the strip always scrolls away.
 - Sideways gestures and the arrow keys walk between the sections; up and down scrolls.
 - Sections are `section` (4.5rem) apart.

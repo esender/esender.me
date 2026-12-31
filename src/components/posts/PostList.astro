@@ -1,0 +1,40 @@
+---
+import type { CollectionEntry } from "astro:content";
+import PostCard from "@components/posts/PostCard.astro";
+
+interface Props {
+  posts: CollectionEntry<"posts">[];
+  /** Shows the first post large, as it is the newest of all. */
+  featured?: boolean;
+}
+
+const { posts, featured = false } = Astro.props;
+
+// The rest is grouped by year.
+const rest = featured ? posts.slice(1) : posts;
+const years = [...new Set(rest.map((post) => post.data.date.getUTCFullYear()))];
+---
+
+{
+  featured && posts[0] && (
+    <div class="mt-5">
+      <PostCard post={posts[0]} index={0} featured />
+    </div>
+  )
+}
+{
+  years.map((year) => (
+    <section>
+      <h2 class="mt-11 mb-2.5">{year}</h2>
+      <ul>
+        {rest
+          .filter((post) => post.data.date.getUTCFullYear() === year)
+          .map((post) => (
+            <li>
+              <PostCard post={post} index={posts.indexOf(post)} />
+            </li>
+          ))}
+      </ul>
+    </section>
+  ))
+}

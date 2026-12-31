@@ -42,34 +42,44 @@ const fold = setUpFold((value) => {
   placeLabels();
 });
 
-/** About is below the world, on Home only. */
-const below = () => document.querySelector<HTMLElement>("#below");
+/** The content below the world. Each section can have its own (`Below.astro`). */
+const parts = (page = document) => [
+  ...page.querySelectorAll<HTMLElement>("[data-below]"),
+];
+const currentPart = () => parts().find((part) => !part.hidden);
+const partAt = (hash: string) => parts().find((p) => `#${p.id}` === hash);
 
-/** How far to scroll until the stage is the strip and About is below it. */
+function showPart(section: string, page = document) {
+  for (const part of parts(page)) part.hidden = part.dataset.below !== section;
+  const below = page.querySelector<HTMLElement>("#below");
+  if (below) below.hidden = parts(page).every((part) => part.hidden);
+}
+
+/** How far to scroll until the stage is the strip and the content is below it. */
 function foldDistance() {
   const root = getComputedStyle(document.documentElement);
   const strip = Number.parseFloat(root.getPropertyValue("--strip-height"));
-  const top = below()?.querySelector<HTMLElement>("#about")?.offsetTop ?? 0;
+  const top = currentPart()?.offsetTop ?? 0;
   return Math.max(1, top - strip);
 }
 
 /** The state of the stage that belongs to the page and its scroll position. */
 function foldHere() {
   if (!inWorld()) return 1;
-  if (below()?.hidden) return 0;
+  if (!currentPart()) return 0;
   return Math.max(0, Math.min(1, scrollY / foldDistance()));
 }
 
 function onScroll() {
   const stage = document.querySelector<HTMLElement>("#stage");
-  const away = inWorld() && low.matches && !below()?.hidden;
+  const away = inWorld() && low.matches && currentPart();
   const beyond = away ? Math.max(0, scrollY - foldDistance()) : 0;
   stage?.style.setProperty("--away", `${beyond}px`);
   if (!inWorld()) return;
   fold.follow(foldHere());
 }
 
-function scrollToAbout(open: boolean, jump = false) {
+function scrollToPart(open: boolean, jump = false) {
   const behavior = jump || calm.matches ? "instant" : "smooth";
   scrollTo({ top: open ? foldDistance() : 0, behavior });
 }
@@ -91,23 +101,28 @@ function openSection(name: string, jump = false) {
   closePreview();
   spots.close();
   for (const s of sections()) s.hidden = s !== section;
-  const page = below();
-  if (page) page.hidden = name !== "home";
+  showPart(name);
   markLink(name, jump ? "page" : "true");
   scene?.show(placeOf(section), jump);
   placeLabels();
 }
 
 function goTo(name: string) {
-  if (name === "about" || (name === "home" && !below()?.hidden)) {
+  // Already there: back up to the world.
+  if (currentPart()?.dataset.below === name) {
     closePreview();
-    if (below()?.hidden) openSection("home");
-    scrollToAbout(name === "about");
+    scrollToPart(false);
     return;
   }
   openSection(name);
+  // The new section starts in the world, also when the last one was scrolled.
+  scrollToPart(false, true);
   fold.moveTo(foldHere());
-  const hash = name === "home" ? "" : `#${name}`;
+  setAddress(name);
+}
+
+function setAddress(section = "home") {
+  const hash = section === "home" ? "" : `#${section}`;
   // Keep the state: the router stores the scroll position in it.
   history.replaceState(history.state, "", `/${hash}`);
 }
@@ -212,13 +227,14 @@ function syncPage(jump: boolean) {
   spots.refresh();
   if (inWorld()) {
     const name = location.hash.slice(1);
-    openSection(name === "about" ? "home" : name || "home", jump);
+    const part = partAt(location.hash);
+    openSection(part?.dataset.below ?? (name || "home"), jump);
     // An unknown address, such as an old anchor, still shows the start.
     if (!currentSection()) openSection("home", jump);
-    if (name === "about") {
-      scrollToAbout(true, true);
+    if (part) {
+      scrollToPart(true, true);
       // Only a way in: a reload keeps the place where the visitor is.
-      history.replaceState(history.state, "", "/");
+      setAddress(part.dataset.below);
     }
   }
   fold.moveTo(foldHere(), jump);
@@ -267,6 +283,7 @@ document.addEventListener(
     if (!inWorld() || !plain) return;
 
     const link = target.closest<HTMLElement>("[data-section-link]");
+    const down = target.closest<HTMLAnchorElement>('a[href^="/#"]');
     const label = target.closest<HTMLElement>(".label[data-opens]");
     const spot = target.closest<HTMLElement>("button[data-spot]");
     if (spot) {
@@ -277,9 +294,9 @@ document.addEventListener(
     if (link?.dataset.sectionLink) {
       event.preventDefault();
       goTo(link.dataset.sectionLink);
-    } else if (target.closest('a[href="/#about"]')) {
+    } else if (down && partAt(down.hash) === currentPart()) {
       event.preventDefault();
-      goTo("about");
+      scrollToPart(true);
     } else if (label?.dataset.opens) {
       event.preventDefault();
       openPreview(label.dataset.opens);
@@ -297,7 +314,18 @@ addEventListener("resize", () => {
   placeLabels();
   onScroll();
 });
-addEventListener("hashchange", () => inWorld() && syncPage(false));
+addEventListener("hashchange", () => {
+  if (!inWorld()) return;
+  scrollToPart(false, true);
+  syncPage(false);
+});
+// The router restores the scroll position in the swap, so by then the page
+// needs the height of its own section.
+document.addEventListener("astro:before-swap", ({ newDocument, to }) => {
+  const { hash } = to;
+  const part = parts(newDocument).find((p) => `#${p.id}` === hash);
+  showPart(part?.dataset.below ?? (hash.slice(1) || "home"), newDocument);
+});
 document.addEventListener("astro:after-swap", () => syncPage(false));
 
 syncPage(true);

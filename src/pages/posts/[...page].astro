@@ -1,11 +1,10 @@
 ---
-import { type CollectionEntry, getCollection } from "astro:content";
-import PostCard from "@components/posts/PostCard.astro";
+import { getCollection } from "astro:content";
+import PostList from "@components/posts/PostList.astro";
 import Layout from "@layouts/Layout.astro";
+import { POSTS_PER_PAGE } from "@utils/config";
 import { isVisiblePost, sortByDateDesc } from "@utils/date";
 import type { PaginateFunction } from "astro";
-
-type Post = CollectionEntry<"posts">;
 
 export async function getStaticPaths({
   paginate,
@@ -19,48 +18,20 @@ export async function getStaticPaths({
 
   posts.sort(sortByDateDesc);
 
-  return paginate(posts, { pageSize: 10 });
+  return paginate(posts, { pageSize: POSTS_PER_PAGE });
 }
 
 const { page } = Astro.props;
 
 const postfix = page.currentPage <= 1 ? "" : ` / page ${page.currentPage}`;
 const title = `Blog${postfix}`;
-
-// The newest post of all is featured, the rest is grouped by year.
-const posts: Post[] = page.data;
-const featured = page.currentPage === 1 ? posts[0] : undefined;
-const rest = featured ? posts.slice(1) : posts;
-const years = [...new Set(rest.map((post) => post.data.date.getUTCFullYear()))];
 ---
 
 <Layout title={title} place="cabin">
   <a href="/#blog" class="text-[17px]">Back to the world</a>
   <h1 class="mt-3.5 mb-3 max-w-[18em]">On engineering, photography, and the things that stick with me</h1>
   <p class="facts">Writing</p>
-  {
-    featured && (
-      <div class="mt-5">
-        <PostCard post={featured} index={0} featured />
-      </div>
-    )
-  }
-  {
-    years.map((year) => (
-      <section>
-        <h2 class="mt-11 mb-2.5">{year}</h2>
-        <ul>
-          {rest
-            .filter((post) => post.data.date.getUTCFullYear() === year)
-            .map((post) => (
-              <li>
-                <PostCard post={post} index={posts.indexOf(post)} />
-              </li>
-            ))}
-        </ul>
-      </section>
-    ))
-  }
+  <PostList posts={page.data} featured={page.currentPage === 1} />
   {
     (page.url.next || page.url.prev) && (
       <nav aria-label="Pages" class="mt-11 flex flex-wrap items-center justify-between gap-3.5 border-t-2 border-ink pt-4">
