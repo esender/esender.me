@@ -326,6 +326,13 @@ document.addEventListener("astro:before-swap", ({ newDocument, to }) => {
   const part = parts(newDocument).find((p) => `#${p.id}` === hash);
   showPart(part?.dataset.below ?? (hash.slice(1) || "home"), newDocument);
 });
+// Cloudflare hides the email addresses in the HTML of every page and adds a script
+// that decodes them. The router would run it for one page only, not for the next.
+document.addEventListener("astro:before-swap", ({ newDocument }) => {
+  newDocument
+    .querySelector("script[src*='/email-decode.']")
+    ?.setAttribute("data-astro-rerun", "");
+});
 document.addEventListener("astro:after-swap", () => syncPage(false));
 
 syncPage(true);

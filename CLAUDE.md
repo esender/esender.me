@@ -120,7 +120,7 @@ Photos go through `npm run photos -- <set> <files or folder>`, which writes them
 
 ## Code Conventions
 
-- Put every email address between `<!--email_off-->` and `<!--/email_off-->`: Cloudflare hides addresses otherwise, and after a page change by `ClientRouter` nothing decodes them
+- Cloudflare hides email addresses in the HTML and decodes them with its own script (`email-decode.min.js`). `world.ts` marks it with `data-astro-rerun`, so that it also runs after each page change by `ClientRouter`. No `<!--email_off-->` needed
 - Always use path aliases (`@layouts/`, `@components/`, `@utils/`) instead of relative imports
 - `DESIGN_SYSTEM.md` is the source of truth for colors, typography, spacing, and borders
 - Biome auto-reorders imports when running `npm run check` — expect import order changes in diffs
